@@ -1,11 +1,12 @@
 """Public covariance estimators."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 
+from ._core.complete import Completion, count, samples
 from ._core.em import check, em
 from ._core.monotone import monotone
 from .exceptions import (
@@ -28,6 +29,31 @@ class Fit:
     relative_changes: tuple[float, ...]
     warnings: tuple[str, ...]
     n_obs: int
+    _frame: pd.DataFrame = field(repr=False, compare=False)
+
+    def complete(
+        self, draws: int = 20, seed: int | None = None, *, min_donors: int = 20
+    ) -> Completion:
+        """Draw hypothetical panels using complete donor days, including for blank dates."""
+        count(draws)
+        x = self._frame.to_numpy(dtype=float)
+        stream = samples(
+            x, np.asarray(self._mu), np.asarray(self._cov), seed, min_donors
+        )
+        panels = tuple(
+            pd.DataFrame(
+                next(stream),
+                index=self._frame.index.copy(deep=True),
+                columns=list(self.labels),
+            )
+            for _ in range(draws)
+        )
+        donors = int(np.isfinite(x).all(axis=1).sum())
+        notes = self.warnings
+        if donors < len(x) and donors < 60:
+            notes += ("Fewer than 60 complete donors",)
+        return Completion(panels, seed, donors, notes)
+
     converged: bool = True
     assumptions: tuple[str, ...] = ("Stable Gaussian moments", "Ignorable missingness")
     seed: None = None
@@ -122,4 +148,5 @@ def fit(
         changes,
         tuple(notes),
         n,
+        frame.copy(deep=True),
     )
