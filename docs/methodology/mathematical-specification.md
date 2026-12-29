@@ -21,3 +21,6 @@ Sort losses ascending. For m=n(1-alpha), k=floor(m), VaR is observation n-k (one
 ## Experimental intervals
 Set interval=0.90, replicates=500, block="auto" in fit.risk. Every replicate samples circular runs from the original rows, including masks. Restart probability is 1/L with L the expected block length. Auto uses rounded cube root of row count, a heuristic, not a fitted optimum. For monotone regression only, reorder sampled rows by observed count after sampling to restore nested suffixes. Refit with original tolerances. Recycle residuals afresh with independent seeds and recompute risk.
 Use equal-tailed linear empirical percentiles across valid replicates. Report failures and precision misses. Withhold bounds if fewer than 90% succeed or fewer than two remain. This operational threshold does not correct selection bias. Staggered starts violate stationarity of the joint process. All intervals are experimental, especially ES.
+
+## Comparisons
+All baselines use ML divisors. Pairwise means and cross-products use the same pair intersection. Missing covariance or a minimum eigenvalue below minus 1e-12 times the largest eigenvalue invalidates the matrix. No eigenvalue repair is performed. Pairwise tails are undefined even if covariance is valid.

@@ -1,9 +1,6 @@
-# 0.1.0.dev0 — covariance prototype
-Branch dev/foundation. Specification 8002486, audit 0991e37. Use git log -1 for current head. Covariance implementation b20141d pushed and verified via SSH. GitHub selected dev/foundation as the initial default branch. Check [CI runs](https://github.com/riddhimore29/Coeval/actions/workflows/ci.yml) for cross-platform results.
-Implemented audit, Gaussian EM and monotone regression. Next add joint residual recycling with donor checks, exact preservation and skewed-tail tests. Portfolio risk, refit intervals and comparisons remain open. See roadmap for later work.
-Windows 11, Python 3.13.3. 38 passed, zero failed or skipped. Combined coverage 95%. Strict mypy and Ruff passed. Wheel and sdist passed Twine. Clean wheel ran quick start and agreement experiment. Runtime pip-audit reported no known vulnerabilities.
+# 0.1.0.dev0 — one-day risk prototype
+Branch dev/one-day-risk from dev/foundation. See git log -1 for latest commit. All seven initial APIs implemented. Calibration gate remains open. Next test sensitivity to block length and tail smoothing, then larger independent studies. No release or calibrated risk claims.
+Windows Python 3.13.3. 55 passed, zero failed or skipped. Combined coverage 96%. Strict mypy, Ruff, build, Twine and clean wheel quick start passed. Remote checks pending.
+Milestones include b20141d covariance, e69a9cf residual recycling, 3e2dc1e daily risk, 0ac6b35 bootstrap and subsequent comparison work.
 Ten seeded staggered panels gave maximum absolute errors 2.79211014e-8 for means and 2.82251684e-8 for covariance in percentage units. See decisions for initial failure. No calibrated risk results. Conservative overlap screening may reject sparse estimable panels. Review low-overlap convergence, rank checks and reference literature before release.
-On dev/one-day-risk, residual recycling passed seeded skew and joint-vector tests. 41 passed. Next implement one-day risk.
-After e69a9cf, one-day risk passed 47 tests including analytic normal and Student-t reference checks. Next add experimental stationary refit intervals.
-
 Experimental stationary bootstrap on dev/one-day-risk. 51 passed. Reproduce pilot with python benchmarks/coverage.py. Forty Gaussian panels, 500 days, New only with 250 observed days, monotone fit, 100 replicates, draw cap 80. Nominal 90% coverage was 85% for volatility and VaR (exact 95% binomial interval 70.2–94.3%) and 77.5% for ES (61.5–89.2%). Zero failed refits, 11 of 4000 missed the precision target. All three point estimates miss the 87–93% gate. Small pilot only. Investigate fixed-mask designs and smoothed tail intervals before larger simulations.

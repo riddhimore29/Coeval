@@ -55,3 +55,12 @@ def test_skew_tail():
         np.quantile(gaussian, 0.01) - target
     )
     assert pd.Series(e).skew() < -2 and pd.Series(e).kurt() > 10
+
+
+def test_deficient_residuals():
+    from coeval._core.complete import samples
+
+    x = np.column_stack((np.arange(25.0), np.ones(25)))
+    x[0, 1] = np.nan
+    with pytest.raises(c.NumericalStabilityError, match="rank"):
+        next(samples(x, np.zeros(2), np.eye(2), 7, 20))

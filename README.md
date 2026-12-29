@@ -29,3 +29,6 @@ Use the default Gaussian EM fit for gaps or pass method="monotone" for leading g
 Run python benchmarks/agreement.py after installation. On ten Gaussian panels with 500 rows and three assets, maximum absolute differences between default EM and sequential regression were 2.80e-8 percentage points for means and 2.83e-8 squared percentage points for covariance (rounded up). This checks implementation agreement, not predictive accuracy.
 
 For development install `python -m pip install -e ".[dev]"` and run the checks in AGENTS.md and CI. Cite the repository and exact commit. BSD 3-Clause.
+
+## Compare daily risk
+Call coeval.compare with the same returns and weights. The default rows show complete cases, pairwise covariance and EM. Add "zero" explicitly to methods only to measure the effect of treating every gap as zero. Pairwise n_obs means minimum shared count. Undefined measures are NaN with explanations in warnings. Use fit.complete(seed=7).panels for hypothetical histories and fit.risk_batch for multiple portfolios. Intervals require explicit opt-in with interval=0.90. See the numerical contract for assumptions.

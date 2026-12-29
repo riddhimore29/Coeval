@@ -37,3 +37,24 @@ def test_failed_replicates():
     assert "Independent" in r.summary()
     with pytest.raises(ValueError):
         f.risk({"Old": 0, "New": 1, "Fund": 0}, interval=1)
+
+
+def test_long_blocks_and_exact_complete_data():
+    f = c.fit(c.synthetic(50).complete)
+    r = f.risk(
+        {"Old": 1, "New": 0, "Fund": 0}, interval=0.5, block=50, replicates=50, seed=55
+    )
+    assert "Long blocks" in r.summary()
+    assert r.intervals.precision_misses == 0
+    rng = np.random.default_rng(np.random.SeedSequence(55).spawn(1)[0])
+    x = c.synthetic(50).complete.Old.to_numpy()
+    vols = []
+    for _ in range(50):
+        restart = rng.random(50) < 1 / 50
+        anchors = rng.integers(50, size=50, dtype=np.int64)
+        path = [anchors[0]]
+        for j in range(1, 50):
+            path.append(anchors[j] if restart[j] else (path[-1] + 1) % 50)
+        rng.integers(2**62)
+        vols.append(x[path].std())
+    np.testing.assert_allclose(r.intervals.volatility, np.quantile(vols, [0.25, 0.75]))
