@@ -32,3 +32,11 @@ The comparison defaults to complete cases, pairwise covariance and EM. Zero-fill
 - **Too few donors** — A covariance fit may work while joint residual recycling fails. Inspect the number of complete days and consider a smaller economically meaningful universe.
 - **Precision missed** — Increase max_draws to reduce simulation noise. More draws cannot supply new historical events.
 - **Experimental intervals** — Request `interval=0.90` only for research. Check effective replicates, failures, precision misses and assumptions. Independent residual draws do not preserve volatility clustering.
+
+## How much of the tail was inferred?
+
+Read `risk.observed_portfolio_days` for the number of days when every asset with a nonzero weight was observed. This can exceed the joint donor count if an unheld asset has gaps.
+
+`risk.imputed_tail_share` measures how much of the ES probability weight falls on days where any held or shorted asset needed completion. A value of 0.40 means 40% of the weight in the average tail came from such days. It does not measure the fraction of dollars lost, confidence in an estimate or the fraction of missing information.
+
+For each draw, days above VaR receive a full day of weight. Days tied at VaR split the remaining fractional weight equally. Divide the inferred weight by the total tail mass and average over draws. Fully blank rows are excluded from daily risk.

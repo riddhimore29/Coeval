@@ -75,3 +75,38 @@ def test_batch():
     assert result.loc["old", "volatility"] == pytest.approx(
         np.sqrt(f.covariance.at["Old", "Old"])
     )
+
+
+def test_boundary_ties_share():
+    from coeval.risk import _tail_share
+
+    losses = np.array([1.0, 2.0, 2.0, 2.0, 5.0])
+    mask = np.array([False, True, False, False, True])
+    # The worst day contributes 1 and each tie contributes 0.5 days.
+    for order in [np.arange(5), np.arange(4, -1, -1)]:
+        assert _tail_share(losses[order], 2.5, 2.0, mask[order]) == pytest.approx(0.6)
+    assert _tail_share(losses, 1.0, 2.0, mask) == 1
+    assert _tail_share(losses, 0.2, 5.0, mask) == 1
+
+
+def test_inferred_tail_weight():
+    x = c.synthetic().returns
+    f = c.fit(x)
+    r = f.risk({"Old": 0, "New": -1, "Fund": 0}, seed=7, max_draws=20)
+    assert r.observed_portfolio_days == 250
+    expected = []
+    for y in f.complete(seed=7).panels:
+        order = np.argsort(-y.New.to_numpy())
+        inferred = x.New.isna().to_numpy()[order]
+        expected.append((inferred[:12].sum() + 0.5 * inferred[12]) / 12.5)
+    assert r.imputed_tail_share == pytest.approx(np.mean(expected))
+    assert r.to_frame().at[0, "imputed_tail_share"] == r.imputed_tail_share
+    old = f.risk({"Old": 1, "New": 0, "Fund": 0}, seed=7)
+    assert old.observed_portfolio_days == 500 and old.imputed_tail_share == 0
+
+
+def test_alpha_below_machine_precision():
+    f = c.fit(pd.DataFrame({"A": [0.1, -0.2, 0.3]}))
+    r = f.risk({"A": 1}, alpha=1e-25)
+    assert r.var == pytest.approx(-0.3)
+    assert r.es == pytest.approx(-0.2 / 3)

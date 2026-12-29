@@ -39,6 +39,8 @@ class Risk:
     assumptions: tuple[str, ...]
     version: str
     donors: int
+    observed_portfolio_days: int
+    imputed_tail_share: float
     intervals: Intervals | None = None
 
     def to_frame(self) -> pd.DataFrame:
@@ -52,6 +54,7 @@ class Risk:
                 f"One day | {self.method} | {self.draws} draws",
                 f"Volatility {self.volatility:.4%} | VaR ({self.alpha:.2%}) {self.var:.4%} | ES {self.es:.4%}",
                 f"MC standard errors: VaR {self.var_mcse:.3g}, ES {self.es_mcse:.3g}",
+                f"Fully observed portfolio days {self.observed_portfolio_days} | ES tail weight on imputed days {self.imputed_tail_share:.1%}",
                 *([str(self.intervals)] if self.intervals else []),
                 *self.warnings,
             )
@@ -83,11 +86,26 @@ def tails(loss: Array, mass: float) -> tuple[float, float]:
     """Inverse empirical CDF and integral over the upper mass observations."""
     if not np.isfinite(loss).all():
         raise NumericalStabilityError("Nonfinite portfolio loss")
+    if mass == len(loss):
+        return float(np.min(loss)), float(np.mean(loss))
     k = int(mass)
     index = len(loss) - 1 - k
     ordered = np.partition(loss, index)
     q = float(ordered[index])
     return q, float((ordered[index + 1 :].sum() + (mass - k) * q) / mass)
+
+
+def _tail_share(
+    loss: Array, mass: float, var: float, imputed: np.typing.NDArray[np.bool_]
+) -> float:
+    """Average ES probability weight on days with inferred active returns."""
+    above = loss > var
+    ties = loss == var
+    boundary = mass - np.count_nonzero(above)
+    share = np.count_nonzero(above & imputed) + boundary * (
+        int(np.count_nonzero(ties & imputed)) / int(np.count_nonzero(ties))
+    )
+    return float(share / mass)
 
 
 def evaluate(
@@ -116,12 +134,19 @@ def evaluate(
         notes.append("Fewer than ten effective tail days")
     if donors < len(x) and donors * (1 - alpha) < 10:
         notes.append("Fewer than ten expected tail days among complete donors")
+    imputed = np.isnan(x[:, w != 0]).any(axis=1)
+    observed_days = len(x) - int(imputed.sum())
+    tail_weight = 0.0
     stream = samples(x, np.asarray(model._mu), s, seed, min_donors)
     estimates: list[tuple[float, float]] = []
     target = 1 if donors == len(x) else draws
     while True:
         while len(estimates) < target:
-            estimates.append(tails(-(next(stream) @ w), mass))
+            loss = -(next(stream) @ w)
+            pair = tails(loss, mass)
+            estimates.append(pair)
+            if observed_days < len(x):
+                tail_weight += _tail_share(loss, mass, pair[0], imputed)
         point = np.mean(estimates, axis=0)
         se = (
             np.std(estimates, axis=0, ddof=1) / np.sqrt(target)
@@ -150,4 +175,6 @@ def evaluate(
         model.assumptions + ("Exchangeable residual days", "Fixed parameters"),
         model.version,
         donors,
+        observed_days,
+        tail_weight / target,
     )
