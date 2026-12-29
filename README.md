@@ -39,3 +39,5 @@ Install with `python -m pip install ".[docs]"`, then run `python -m mkdocs build
 **Heavy-tail limitation.** With 250 observed days in 500-day Student-t histories, the nominal 90% ES interval covered the true ES in 148 of 200 simulations (74%). Increasing the draw cap did not improve coverage. See the [stress tests](docs/validation.md#heavy-tail-stress-test-with-unequal-histories).
 
 For portfolios with several incomplete holdings, inspect `risk.joint_gap_days` and `risk.joint_gap_tail_share`. See the [paired dependence experiment](docs/validation.md#what-happens-when-multiple-holdings-have-gaps) for the effect of preserving joint residuals.
+
+Use `fit.risk_batch(weights_frame, interval=0.90, seed=7)` for shared bootstrap refits. Each row has separate marginal bounds. Across 12 two-holding settings, ES coverage ranged from 66.5% to 85.5% at nominal 90%. See [interval validation](docs/validation.md#interval-coverage-for-two-incomplete-holdings).

@@ -227,3 +227,47 @@ Reproduce all 36 comparisons from an installed checkout. The command prints the 
 ```sh
 python -m benchmarks.joint_gaps --out joint-local.csv
 ```
+
+## Interval coverage for two incomplete holdings
+
+**No ES setting reached the 87–93% acceptance range.** These marginal intervals remain experimental. In the weakest case, the Student-t long portfolio with irregular gaps, only 133 of 200 intervals covered population ES. Sixty-six were entirely below the truth and one was above. The exact 95% binomial interval for coverage was 59.5–73.0%.
+
+| Distribution | Mask | Portfolio | Volatility | VaR | ES |
+| --- | --- | --- | ---: | ---: | ---: |
+| Normal | Shared | Long | 87.0% | 86.0% | 83.0% |
+| Normal | Shared | Spread | 86.5% | 86.5% | 80.5% |
+| Normal | Staggered | Long | 91.0% | 88.5% | 85.5% |
+| Normal | Staggered | Spread | 86.5% | 88.0% | 77.0% |
+| Normal | Irregular | Long | 83.5% | 87.5% | 82.5% |
+| Normal | Irregular | Spread | 87.0% | 88.0% | 82.0% |
+| Student-t | Shared | Long | 82.0% | 85.0% | 70.5% |
+| Student-t | Shared | Spread | 80.0% | 87.5% | 70.0% |
+| Student-t | Staggered | Long | 84.5% | 83.5% | 70.5% |
+| Student-t | Staggered | Spread | 79.0% | 86.0% | 68.5% |
+| Student-t | Irregular | Long | 76.0% | 87.0% | 66.5% |
+| Student-t | Irregular | Spread | 87.0% | 85.0% | 70.5% |
+
+Four volatility and six VaR settings met the point-coverage criterion. Neither measure passed across all settings. Comparing the long and spread columns reveals no universal ranking. For staggered Gaussian histories ES coverage was 8.5 points lower for the spread. For irregular Student-t histories it was 4 points higher.
+
+### Design and numerical checks
+
+Use the two-holding design above, with residual correlation +0.7 and five degrees of freedom for Student-t losses. Each 600-day mask hides exactly 600 cells. The long portfolio holds 50% in each young asset. The spread is long 50% A and short 50% B. Population volatility is computed from the known covariance. Multiplying it by standardized distribution quantiles and conditional tail means gives the exact one-day 97.5% VaR and ES targets.
+
+Seeds 150000–150199 are reused across paired settings. Each of 1,200 masked panels supplies 199 stationary refits with mean block length eight, yielding 238,800 refits shared by both portfolios. Every refit resamples observed returns and masks together and recycles fresh joint residuals. We used 40 completion draws, with no adaptive extension. The nominal 90% bounds are the fifth and 95th percentiles. No refits were discarded. The study aborts on numerical failure.
+
+The simulation uses the production monotone regression kernel for shared and staggered starts. Irregular panels use a specialized batched EM calculation from sufficient statistics for each missingness pattern. It includes conditional covariance and the same relative convergence threshold. It does not run the production likelihood guard on each iteration. Tests compare the fitted moments, both portfolios’ point estimates, interval endpoints and precision counts with the public API on short replays. This specialized simulation code is confined to benchmarks.
+
+The two portfolios yield 477,600 replicate-level risk estimates. Of these, 80,629 missed the VaR simulation precision target and 48,857 missed the ES target. These counts can overlap. For ES, the missed-target rates across masks were 0.44% for normal long, 3.53% for normal spread, 9.66% for Student-t long and 27.29% for Student-t spread. All estimates were retained.
+
+### Does a larger simulation budget fix coverage?
+
+Repeat the first 50 Student-t seeds at 160 draws, holding masks and bootstrap seeds fixed. These 29,850 shared refits produced 59,700 portfolio-level evaluations. The number missing the ES precision target fell from 9,268 to 1,014. Of 300 paired intervals, 189 covered at both budgets, 109 missed at both, one gained coverage and one lost it. The aggregate count stayed at 190. The 300 outcomes are dependent across masks and portfolios and should not be treated as independent trials.
+
+The study leaves ES intervals unsupported for calibrated use. More precise completion averages do not replace additional extreme observations. Shared and staggered inception dates also break the stationarity assumption behind resampling the missingness masks.
+
+Run from the installed checkout with new output paths. See benchmarks/results/joint_interval_summary.csv for exact 95% binomial limits, miss directions, relative biases and widths. The companion files joint_intervals.csv and joint_intervals_160.csv retain per-trial results.
+
+```sh
+python -m benchmarks.joint_intervals --out paired-local.csv --summary paired-summary.csv
+python -m benchmarks.joint_intervals --runs 50 --laws t5 --draws 160 --out sensitivity-local.csv
+```
