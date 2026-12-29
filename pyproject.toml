@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coeval"
+version = "0.1.0.dev0"
+description = "Audit unequal financial return histories and estimate covariance"
+readme = "README.md"
+license = "BSD-3-Clause"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.2"]
+keywords = ["covariance", "missing data", "portfolio risk"]
+
+[project.urls]
+Repository = "https://github.com/riddhimore29/Coeval"
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+parquet = ["pyarrow"]
+sklearn = ["scikit-learn"]
+docs = ["mkdocs-material", "mkdocstrings[python]"]
+dev = ["pytest","pytest-cov","hypothesis","ruff","mypy","pandas-stubs","pip-audit","build","twine"]
+
+[tool.setuptools.package-data]
+coeval = ["py.typed"]
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+[tool.mypy]
+strict = true
+python_version = "3.11"
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","UP"]
