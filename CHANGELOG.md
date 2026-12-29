@@ -10,3 +10,4 @@ Added experimental stationary refit intervals with explicit failure counts. Pilo
 Added complete-case, pairwise and explicit zero comparisons with validity checks and undefined tail diagnostics.
 Added 400-panel refit coverage and complete-data tail controls. ES remains experimental. Distribution stays owner-managed.
 Reduced repeated overlap lookups and conditional support checks. Retained pre- and post-change benchmark results.
+Added local MkDocs guide, validation tables, API reference and executable examples. CI builds documentation without deployment.

@@ -1,0 +1,31 @@
+site_name: Coeval
+repo_url: https://github.com/riddhimore29/Coeval
+theme:
+  name: material
+  palette:
+    primary: teal
+    accent: indigo
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+nav:
+  - Getting started: index.md
+  - Working with gaps: guide.md
+  - Numerical methods: methodology/mathematical-specification.md
+  - Validation: validation.md
+  - API reference: api.md
+  - Project:
+      - Status: project/development-status.md
+      - Decisions: project/decisions.md
+      - Roadmap: project/roadmap.md
+      - References: project/research-references.md

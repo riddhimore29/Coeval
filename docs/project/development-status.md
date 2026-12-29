@@ -7,3 +7,4 @@ Experimental stationary bootstrap on dev/one-day-risk. 51 passed. Reproduce pilo
 
 Independent refit study on dev/one-day-risk. 400 Gaussian panels yielded 84.75% volatility, 88.25% VaR and 83.25% ES coverage at nominal 90%. Complete-data smoothing did not generalize to heavy tails. See validation.md. Next investigate tail interval construction without changing defaults. No publishing automation.
 After a2b579e, optimized support checks reproduced the recorded error metrics at 10 through 500 assets. See validation.md for timings and negative results.
+After a290e8a, 70 tests passed locally with 96% combined coverage. Documentation builds locally and CI is build-only. Next investigate asymmetric ES misses under larger tail samples. Use git log -1 for current head.

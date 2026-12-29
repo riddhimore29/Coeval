@@ -1,0 +1,34 @@
+# Working with gaps
+
+## Prepare returns
+
+Supply daily decimal returns in a DataFrame with unique string asset names, one row per date. A 1% gain is 0.01. Keep observed zeros. Use NaN for gaps. When starting with prices, use `prices.pct_change(fill_method=None)`. Check calendars and corporate actions separately.
+
+Inspect `audit.errors` for missing assets, constants and unsupported pairs. Duplicate dates raise errors. A short overlap warning starts below 60 rows by default. Entirely blank days contribute no evidence for risk. Never treat a delisting as an ordinary holiday without investigating it.
+
+## Choose a fit
+
+Use EM for irregular gaps. Choose monotone for leading gaps only. Inspect condition number, warnings and likelihood history. Neither model corrects selection bias. In backtests, fit only on data available at each decision date.
+
+```python
+import coeval
+
+data = coeval.synthetic(gaps=False)
+fit = coeval.fit(data.returns, method="monotone")
+draws = fit.complete(seed=7)
+print(draws.donors, fit.condition_number)
+print(coeval.compare(data.returns, {"Old": 0.6, "New": 0.4, "Fund": 0}, seed=7))
+```
+
+## Interpret output
+
+Volatility uses the fitted covariance. VaR estimates a loss threshold. ES averages losses across the worst tail including fractional mass at the boundary. Weight labels must match all columns, including unheld assets. Leverage and shorts are retained. Batch input uses portfolios in rows.
+
+The comparison defaults to complete cases, pairwise covariance and EM. Zero-filling requires an explicit request. Pairwise windows do not produce joint daily losses. Undefined values appear as NaN with warnings.
+
+## Troubleshooting
+
+- **No overlap** — Review paired dates and alignment. Unsupported covariances cannot be learned from the panel.
+- **Too few donors** — A covariance fit may work while joint residual recycling fails. Inspect the number of complete days and consider a smaller economically meaningful universe.
+- **Precision missed** — Increase max_draws to reduce simulation noise. More draws cannot supply new historical events.
+- **Experimental intervals** — Request `interval=0.90` only for research. Check effective replicates, failures, precision misses and assumptions. Independent residual draws do not preserve volatility clustering.

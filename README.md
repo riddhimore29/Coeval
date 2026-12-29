@@ -32,3 +32,6 @@ For development install `python -m pip install -e ".[dev]"` and run the checks i
 
 ## Compare daily risk
 Call coeval.compare with the same returns and weights. The default rows show complete cases, pairwise covariance and EM. Add "zero" explicitly to methods only to measure the effect of treating every gap as zero. Pairwise n_obs means minimum shared count. Undefined measures are NaN with explanations in warnings. Use fit.complete(seed=7).panels for hypothetical histories and fit.risk_batch for multiple portfolios. Intervals require explicit opt-in with interval=0.90. See the numerical contract for assumptions.
+
+## Local documentation
+Install with `python -m pip install ".[docs]"`, then run `python -m mkdocs build --strict`. Read the [user guide](docs/guide.md) and [validation studies](docs/validation.md). In 400 additional staggered Gaussian panels, nominal 90% ES intervals covered 83.25%. Intervals remain experimental.
