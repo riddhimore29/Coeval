@@ -1,0 +1,150 @@
+"""One-day loss risk from empirical completed panels."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
+from decimal import Decimal
+from numbers import Real
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pandas as pd
+
+from ._core.complete import count, samples
+from ._core.em import Array
+from .exceptions import InvalidWeightsError, NumericalStabilityError
+
+if TYPE_CHECKING:
+    from .estimate import Fit
+
+Weights = Mapping[str, float] | pd.Series
+
+
+@dataclass(frozen=True)
+class Risk:
+    volatility: float
+    var: float
+    es: float
+    alpha: float
+    tail_days: float
+    draws: int
+    var_mcse: float
+    es_mcse: float
+    precision_met: bool
+    method: str
+    warnings: tuple[str, ...]
+    seed: int | None
+    assumptions: tuple[str, ...]
+    version: str
+    donors: int
+
+    def to_frame(self) -> pd.DataFrame:
+        """Return one labelled row, with daily returns expressed in decimal units."""
+        return pd.DataFrame([asdict(self)])
+
+    def summary(self) -> str:
+        """Describe daily losses, simulation precision and limitations."""
+        return "\n".join(
+            (
+                f"One day | {self.method} | {self.draws} draws",
+                f"Volatility {self.volatility:.4%} | VaR ({self.alpha:.2%}) {self.var:.4%} | ES {self.es:.4%}",
+                f"MC standard errors: VaR {self.var_mcse:.3g}, ES {self.es_mcse:.3g}",
+                *self.warnings,
+            )
+        )
+
+    def annualized_volatility(self, periods: int = 252) -> float:
+        """Square-root scaling assumes uncorrelated equal-variance returns."""
+        count(periods)
+        return float(self.volatility * np.sqrt(periods))
+
+
+def align(labels: tuple[str, ...], weights: Weights) -> Array:
+    if (
+        not isinstance(weights, (Mapping, pd.Series))
+        or len(weights) != len(labels)
+        or set(weights.keys()) != set(labels)
+    ):
+        raise InvalidWeightsError(f"Supply exactly one weight for each asset {labels}")
+    values = [weights[k] for k in labels]
+    if any(not isinstance(v, Real) or isinstance(v, bool) for v in values):
+        raise InvalidWeightsError("Expected real weights")
+    w = np.asarray(values, dtype=float)
+    if not np.isfinite(w).all():
+        raise InvalidWeightsError("Weights must be finite")
+    return w
+
+
+def tails(loss: Array, mass: float) -> tuple[float, float]:
+    """Inverse empirical CDF and integral over the upper mass observations."""
+    if not np.isfinite(loss).all():
+        raise NumericalStabilityError("Nonfinite portfolio loss")
+    k = int(mass)
+    index = len(loss) - 1 - k
+    ordered = np.partition(loss, index)
+    q = float(ordered[index])
+    return q, float((ordered[index + 1 :].sum() + (mass - k) * q) / mass)
+
+
+def evaluate(
+    model: Fit,
+    weights: Weights,
+    alpha: float,
+    seed: int | None,
+    draws: int,
+    max_draws: int,
+    min_donors: int,
+) -> Risk:
+    count(draws)
+    count(max_draws)
+    if draws < 2 or draws > max_draws or not 0 < alpha < 1:
+        raise ValueError("Need 0 < alpha < 1 and 2 <= draws <= max_draws")
+    w = align(model.labels, weights)
+    s = np.array(model._cov)
+    variance = float(w @ s @ w)
+    if variance < 0 or not np.isfinite(variance):
+        raise NumericalStabilityError("Invalid portfolio variance")
+    x = model._frame.dropna(how="all").to_numpy(dtype=float)
+    mass = float(Decimal(len(x)) * (1 - Decimal(str(alpha))))
+    donors = int(np.isfinite(x).all(axis=1).sum())
+    notes = list(model.warnings)
+    if mass < 10:
+        notes.append("Fewer than ten effective tail days")
+    if donors < len(x) and donors * (1 - alpha) < 10:
+        notes.append("Fewer than ten expected tail days among complete donors")
+    stream = samples(x, np.asarray(model._mu), s, seed, min_donors)
+    estimates: list[tuple[float, float]] = []
+    target = 1 if donors == len(x) else draws
+    while True:
+        while len(estimates) < target:
+            estimates.append(tails(-(next(stream) @ w), mass))
+        point = np.mean(estimates, axis=0)
+        se = (
+            np.std(estimates, axis=0, ddof=1) / np.sqrt(target)
+            if target > 1
+            else np.zeros(2)
+        )
+        met = bool(np.all(se <= np.maximum(1e-8, 0.01 * np.abs(point))))
+        if met or target == max_draws:
+            break
+        target = min(max_draws, target * 2)
+    if not met:
+        notes.append("Monte Carlo precision target missed at draw cap")
+    return Risk(
+        float(np.sqrt(variance)),
+        float(point[0]),
+        float(point[1]),
+        alpha,
+        mass,
+        target,
+        float(se[0]),
+        float(se[1]),
+        met,
+        model.method + " + empirical losses",
+        tuple(notes),
+        seed,
+        model.assumptions + ("Exchangeable residual days", "Fixed parameters"),
+        model.version,
+        donors,
+    )

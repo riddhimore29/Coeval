@@ -13,3 +13,7 @@ Require more informative rows than assets and at least three rows for each pair.
 
 ## Residual donors
 fit.complete(seed=7).panels contains 20 hypothetical paths by default. For each day sample one complete donor with replacement and add its whole residual vector to the conditional mean. A fully blank day becomes a whole donor row. Require max(p+1, min_donors) complete days (default min_donors 20) and full centered residual rank. This is a safeguard, not evidence of adequate tail support. Parameters are fixed. Independent draws lose clustering and cannot establish multi-day risk.
+
+## Daily risk
+Use fit.risk with a dictionary or Series, or fit.risk_batch with portfolios in rows. Include every asset. Short positions and leverage are allowed without normalization. Drop entirely blank dates for risk. Daily volatility uses fitted covariance. Annualized volatility alone supports square-root scaling under uncorrelated constant variance.
+Sort losses ascending. For m=n(1-alpha), k=floor(m), VaR is observation n-k (one-based). ES sums the largest k plus (m-k) times VaR and divides by m. Ties carry fractional mass. Average VaR and ES separately over completed panels. Complete data require one evaluation. Otherwise double draws from 20 to at most 1000 until each standard error across draws falls below max(1e-8, 1% of absolute estimate). This measures simulation noise conditional on the data, not sampling uncertainty.

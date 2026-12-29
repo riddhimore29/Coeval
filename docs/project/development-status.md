@@ -4,3 +4,4 @@ Implemented audit, Gaussian EM and monotone regression. Next add joint residual 
 Windows 11, Python 3.13.3. 38 passed, zero failed or skipped. Combined coverage 95%. Strict mypy and Ruff passed. Wheel and sdist passed Twine. Clean wheel ran quick start and agreement experiment. Runtime pip-audit reported no known vulnerabilities.
 Ten seeded staggered panels gave maximum absolute errors 2.79211014e-8 for means and 2.82251684e-8 for covariance in percentage units. See decisions for initial failure. No calibrated risk results. Conservative overlap screening may reject sparse estimable panels. Review low-overlap convergence, rank checks and reference literature before release.
 On dev/one-day-risk, residual recycling passed seeded skew and joint-vector tests. 41 passed. Next implement one-day risk.
+After e69a9cf, one-day risk passed 47 tests including analytic normal and Student-t reference checks. Next add experimental stationary refit intervals.

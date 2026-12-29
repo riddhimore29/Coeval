@@ -15,12 +15,15 @@ report = coeval.audit(sample.returns)
 print(report.assets)
 print(report.overlap)
 print(report.warnings, report.errors)
-print(coeval.fit(sample.returns).covariance)
+fit = coeval.fit(sample.returns)
+print(fit.covariance)
+risk = fit.risk({"Old": 0.6, "New": 0.4, "Fund": 0.0}, seed=7)
+print(risk.summary())
 ```
 
 The example has 500 rows and 250 shared Old/New observations. Use a DataFrame with unique string assets and dated rows, or a two-dimensional array with names supplied explicitly. Use NaN for gaps. The overlap diagonal counts each asset's history. Warnings flag fewer than 60 shared rows or five consecutive zeros by default. Check calendars and delistings before interpreting gaps. Positive overlap alone cannot establish stable relationships.
 
-See the [numerical contract](docs/methodology/mathematical-specification.md) and [roadmap](docs/project/roadmap.md). Portfolio risk and intervals remain pending.
+See the [numerical contract](docs/methodology/mathematical-specification.md) and [roadmap](docs/project/roadmap.md). One-day volatility, VaR and ES are available. Intervals remain pending.
 Use the default Gaussian EM fit for gaps or pass method="monotone" for leading gaps only. Both estimate daily covariance using the maximum likelihood denominator n. Check fit warnings and condition number. Fully missing days are excluded. Fits assume stable relationships and ignorable gaps. They cannot correct survivorship bias, look-ahead bias or reconstruct unseen crises.
 
 Run python benchmarks/agreement.py after installation. On ten Gaussian panels with 500 rows and three assets, maximum absolute differences between default EM and sequential regression were 2.80e-8 percentage points for means and 2.83e-8 squared percentage points for covariance (rounded up). This checks implementation agreement, not predictive accuracy.

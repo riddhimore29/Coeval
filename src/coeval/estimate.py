@@ -16,6 +16,7 @@ from .exceptions import (
     NumericalStabilityError,
 )
 from .panel import Panel, _validate, audit
+from .risk import Risk, Weights, evaluate
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,45 @@ class Fit:
     warnings: tuple[str, ...]
     n_obs: int
     _frame: pd.DataFrame = field(repr=False, compare=False)
+
+    def risk(
+        self,
+        weights: Weights,
+        alpha: float = 0.975,
+        *,
+        seed: int | None = None,
+        draws: int = 20,
+        max_draws: int = 1000,
+        min_donors: int = 20,
+    ) -> Risk:
+        """Daily volatility and positive-loss VaR and ES. Weights are never normalized."""
+        return evaluate(self, weights, alpha, seed, draws, max_draws, min_donors)
+
+    def risk_batch(
+        self,
+        weights: pd.DataFrame,
+        alpha: float = 0.975,
+        *,
+        seed: int | None = None,
+        draws: int = 20,
+        max_draws: int = 1000,
+        min_donors: int = 20,
+    ) -> pd.DataFrame:
+        """Evaluate one portfolio per row. Supply a seed to share simulated days."""
+        if weights.empty or not weights.index.is_unique:
+            raise ValueError("Supply unique portfolio rows")
+        rows = [
+            self.risk(
+                w,
+                alpha,
+                seed=seed,
+                draws=draws,
+                max_draws=max_draws,
+                min_donors=min_donors,
+            ).to_frame()
+            for _, w in weights.iterrows()
+        ]
+        return pd.concat(rows, ignore_index=True).set_axis(weights.index)
 
     def complete(
         self, draws: int = 20, seed: int | None = None, *, min_donors: int = 20

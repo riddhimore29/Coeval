@@ -13,3 +13,6 @@ from .panel import Audit as Audit
 from .panel import audit as audit
 
 __version__ = "0.1.0.dev0"
+from ._core.complete import Completion as Completion
+from .exceptions import InvalidWeightsError as InvalidWeightsError
+from .risk import Risk as Risk
