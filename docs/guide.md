@@ -46,3 +46,21 @@ For each draw, days above VaR receive a full day of weight. Days tied at VaR spl
 For a point estimate, check `risk.var_precision_met` and `risk.es_precision_met`. Each compares the standard error across completion draws with the larger of 1% of the absolute estimate and 0.00000001. The combined flag requires both to pass.
 
 With intervals, `risk.intervals.var_precision_misses` and `risk.intervals.es_precision_misses` count successful refits that missed the respective targets. A refit can miss both, so `precision_misses` counts their union. Failed refits have separate reasons in `failures`. Additional completion draws reduce Monte Carlo noise. They cannot supply new observed extreme losses or guarantee interval coverage.
+
+## Check simultaneous gaps
+
+A portfolio can have many fully observed days while its largest losses depend on several completed returns. Use these diagnostics together.
+
+- `joint_gap_days` counts days when at least two assets with nonzero weights needed completion. A short position counts. An unheld asset does not. A day with three missing active returns counts once.
+- `joint_gap_tail_share` is the fraction of ES probability weight on those days, averaged over completed panels. It is a subset of `imputed_tail_share`. Both allocate ties fractionally and exclude entirely blank rows. Neither measures the fraction of monetary losses caused by missing data.
+
+```python
+import coeval
+
+returns = coeval.synthetic(seed=7).returns
+weights = {"Old": 0, "New": 0.5, "Fund": -0.5}
+risk = coeval.fit(returns).risk(weights, seed=9)
+print(risk.joint_gap_days, risk.joint_gap_tail_share)
+```
+
+The same fields appear in batch results and in `risk.to_frame()`. When the tail depends on joint gaps, inspect whether complete donor days cover stress episodes relevant to the portfolio.

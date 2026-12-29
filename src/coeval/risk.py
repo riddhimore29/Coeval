@@ -42,6 +42,8 @@ class Risk:
     observed_portfolio_days: int
     imputed_tail_share: float
     intervals: Intervals | None = None
+    joint_gap_days: int = 0
+    joint_gap_tail_share: float = 0.0
 
     @property
     def var_precision_met(self) -> bool:
@@ -73,6 +75,7 @@ class Risk:
                 f"Volatility {self.volatility:.4%} | VaR ({self.alpha:.2%}) {self.var:.4%} | ES {self.es:.4%}",
                 f"MC standard errors: VaR {self.var_mcse:.3g}, ES {self.es_mcse:.3g}",
                 f"Fully observed portfolio days {self.observed_portfolio_days} | ES tail weight on imputed days {self.imputed_tail_share:.1%}",
+                f"Days missing multiple active returns {self.joint_gap_days} | ES tail weight on those days {self.joint_gap_tail_share:.1%}",
                 *([self.intervals.summary()] if self.intervals else []),
                 *self.warnings,
             )
@@ -157,7 +160,11 @@ def evaluate(
         notes.append("Fewer than ten effective tail days")
     if donors < len(x) and donors * tail_probability < 10:
         notes.append("Fewer than ten expected tail days among complete donors")
-    imputed = np.isnan(x[:, w != 0]).any(axis=1)
+    missing_count = np.isnan(x[:, w != 0]).sum(axis=1)
+    imputed = missing_count > 0
+    joint = missing_count >= 2
+    joint_days = int(joint.sum())
+    joint_weight = 0.0
     observed_days = len(x) - int(imputed.sum())
     tail_weight = 0.0
     stream = samples(x, np.asarray(model._mu), s, seed, min_donors)
@@ -170,6 +177,8 @@ def evaluate(
             estimates.append(pair)
             if observed_days < len(x):
                 tail_weight += _tail_share(loss, mass, pair[0], imputed)
+                if joint_days:
+                    joint_weight += _tail_share(loss, mass, pair[0], joint)
         point = np.mean(estimates, axis=0)
         se = (
             np.std(estimates, axis=0, ddof=1) / np.sqrt(target)
@@ -205,4 +214,6 @@ def evaluate(
         donors,
         observed_days,
         tail_weight / target,
+        joint_gap_days=joint_days,
+        joint_gap_tail_share=joint_weight / target,
     )

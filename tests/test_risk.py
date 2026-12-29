@@ -118,3 +118,36 @@ def test_exactly_ten_expected_donor_days():
     assert risk.donors == 200
     assert not any("among complete donors" in warning for warning in risk.warnings)
     assert risk.precision_met == (risk.var_precision_met and risk.es_precision_met)
+
+
+def test_joint_tail_exposure():
+    x = c.synthetic().returns
+    x.iloc[11, :] = np.nan
+    model = c.fit(x)
+    w = {"Old": 0, "New": 0.5, "Fund": -0.5}
+    r = model.risk(w, seed=9, max_draws=20)
+    joint = x.New.isna() & x.Fund.isna() & x.Old.notna()
+    assert r.joint_gap_days == joint.sum()
+    mass = 499 * 0.025
+    scores = []
+    clean = x.dropna(how="all")
+    for y in c.fit(clean).complete(seed=9).panels:
+        losses = (y.Fund - y.New) * 0.5
+        flags = joint.loc[losses.sort_values(ascending=False).index].to_numpy()
+        scores.append((flags[:12].sum() + (mass - 12) * flags[12]) / mass)
+    assert r.joint_gap_tail_share == pytest.approx(np.mean(scores))
+    assert 0 <= r.joint_gap_tail_share <= r.imputed_tail_share
+    assert r.to_frame().at[0, "joint_gap_days"] == joint.sum()
+    batch = model.risk_batch(
+        pd.DataFrame([w, {"Old": 0, "New": 1, "Fund": 0}]), seed=9, max_draws=20
+    )
+    assert batch.joint_gap_days.tolist() == [joint.sum(), 0]
+    assert batch.joint_gap_tail_share.tolist() == [r.joint_gap_tail_share, 0]
+
+
+def test_joint_shared_inception():
+    x = c.synthetic(gaps=False).returns
+    x.iloc[:250, 2] = np.nan
+    r = c.fit(x, "monotone").risk({"Old": 0, "New": 0.5, "Fund": 0.5}, seed=7)
+    assert r.joint_gap_days == 250
+    assert r.joint_gap_tail_share == r.imputed_tail_share

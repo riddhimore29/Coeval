@@ -17,3 +17,4 @@ CI supersedes older runs on the same ref and avoids duplicate Dependabot push jo
 Report VaR and ES precision separately for point estimates and refits. Format interval bounds in daily percentage units and use decimal arithmetic at the ten-donor-tail-day warning boundary.
 Recorded paired heavy-tail refit studies and independent studentized ES experiments. Public interval defaults unchanged.
 Added a research-only paired residual-scale study with Gaussian and heavy-tailed controls, public API parity checks and a 160-draw sensitivity check. Production estimates unchanged.
+Added joint_gap_days and joint_gap_tail_share to daily and batch risk results for portfolios with multiple incomplete holdings.
