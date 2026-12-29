@@ -58,3 +58,39 @@ def test_long_blocks_and_exact_complete_data():
         rng.integers(2**62)
         vols.append(x[path].std())
     np.testing.assert_allclose(r.intervals.volatility, np.quantile(vols, [0.25, 0.75]))
+
+
+def test_precision_by_measure(monkeypatch):
+    from coeval import estimate
+
+    original = estimate.evaluate
+    results = []
+
+    def recorded(*args, **kwargs):
+        risk = original(*args, **kwargs)
+        results.append(risk)
+        return risk
+
+    monkeypatch.setattr(estimate, "evaluate", recorded)
+    risk = c.fit(c.synthetic(200).returns).risk(
+        {"Old": 0, "New": 1, "Fund": 0},
+        interval=0.9,
+        replicates=20,
+        max_draws=20,
+        seed=7,
+    )
+    b = risk.intervals
+    draws = results[1:]
+    assert len(draws) == b.effective
+    assert b.var_precision_misses == sum(
+        r.var_mcse > max(1e-8, 0.01 * abs(r.var)) for r in draws
+    )
+    assert b.es_precision_misses == sum(
+        r.es_mcse > max(1e-8, 0.01 * abs(r.es)) for r in draws
+    )
+    assert b.precision_misses == sum(
+        not (r.var_precision_met and r.es_precision_met) for r in draws
+    )
+    assert b.precision_misses <= b.var_precision_misses + b.es_precision_misses
+    assert "ES interval" in risk.summary()
+    assert risk.to_frame().at[0, "es_precision_met"] == risk.es_precision_met

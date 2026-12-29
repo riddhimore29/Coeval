@@ -110,3 +110,11 @@ def test_alpha_below_machine_precision():
     r = f.risk({"A": 1}, alpha=1e-25)
     assert r.var == pytest.approx(-0.3)
     assert r.es == pytest.approx(-0.2 / 3)
+
+
+def test_exactly_ten_expected_donor_days():
+    f = c.fit(c.synthetic(400, gaps=False).returns)
+    risk = f.risk({"Old": 0, "New": 1, "Fund": 0}, alpha=0.95, seed=7)
+    assert risk.donors == 200
+    assert not any("among complete donors" in warning for warning in risk.warnings)
+    assert risk.precision_met == (risk.var_precision_met and risk.es_precision_met)

@@ -43,9 +43,27 @@ class Risk:
     imputed_tail_share: float
     intervals: Intervals | None = None
 
+    @property
+    def var_precision_met(self) -> bool:
+        """Whether VaR reached the conditional simulation tolerance."""
+        return _precise(self.var, self.var_mcse)
+
+    @property
+    def es_precision_met(self) -> bool:
+        """Whether ES reached the conditional simulation tolerance."""
+        return _precise(self.es, self.es_mcse)
+
     def to_frame(self) -> pd.DataFrame:
         """Return one labelled row, with daily returns expressed in decimal units."""
-        return pd.DataFrame([asdict(self)])
+        return pd.DataFrame(
+            [
+                {
+                    **asdict(self),
+                    "var_precision_met": self.var_precision_met,
+                    "es_precision_met": self.es_precision_met,
+                }
+            ]
+        )
 
     def summary(self) -> str:
         """Describe daily losses, simulation precision and limitations."""
@@ -55,7 +73,7 @@ class Risk:
                 f"Volatility {self.volatility:.4%} | VaR ({self.alpha:.2%}) {self.var:.4%} | ES {self.es:.4%}",
                 f"MC standard errors: VaR {self.var_mcse:.3g}, ES {self.es_mcse:.3g}",
                 f"Fully observed portfolio days {self.observed_portfolio_days} | ES tail weight on imputed days {self.imputed_tail_share:.1%}",
-                *([str(self.intervals)] if self.intervals else []),
+                *([self.intervals.summary()] if self.intervals else []),
                 *self.warnings,
             )
         )
@@ -64,6 +82,10 @@ class Risk:
         """Square-root scaling assumes uncorrelated equal-variance returns."""
         count(periods)
         return float(self.volatility * np.sqrt(periods))
+
+
+def _precise(value: float, error: float) -> bool:
+    return bool(error <= max(1e-8, 0.01 * abs(value)))
 
 
 def align(labels: tuple[str, ...], weights: Weights) -> Array:
@@ -127,12 +149,13 @@ def evaluate(
     if variance < 0 or not np.isfinite(variance):
         raise NumericalStabilityError("Invalid portfolio variance")
     x = model._frame.dropna(how="all").to_numpy(dtype=float)
-    mass = float(Decimal(len(x)) * (1 - Decimal(str(alpha))))
+    tail_probability = 1 - Decimal(str(alpha))
+    mass = float(Decimal(len(x)) * tail_probability)
     donors = int(np.isfinite(x).all(axis=1).sum())
     notes = list(model.warnings)
     if mass < 10:
         notes.append("Fewer than ten effective tail days")
-    if donors < len(x) and donors * (1 - alpha) < 10:
+    if donors < len(x) and donors * tail_probability < 10:
         notes.append("Fewer than ten expected tail days among complete donors")
     imputed = np.isnan(x[:, w != 0]).any(axis=1)
     observed_days = len(x) - int(imputed.sum())
@@ -153,12 +176,17 @@ def evaluate(
             if target > 1
             else np.zeros(2)
         )
-        met = bool(np.all(se <= np.maximum(1e-8, 0.01 * np.abs(point))))
+        met = _precise(point[0], se[0]) and _precise(point[1], se[1])
         if met or target == max_draws:
             break
         target = min(max_draws, target * 2)
     if not met:
-        notes.append("Monte Carlo precision target missed at draw cap")
+        missed = ", ".join(
+            name
+            for name, index in (("VaR", 0), ("ES", 1))
+            if not _precise(point[index], se[index])
+        )
+        notes.append(f"{missed} Monte Carlo precision target missed at draw cap")
     return Risk(
         float(np.sqrt(variance)),
         float(point[0]),

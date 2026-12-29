@@ -30,6 +30,26 @@ class Intervals:
     es: tuple[float, float] | None
     method: str = "Experimental stationary percentile bootstrap"
 
+    var_precision_misses: int = 0
+    es_precision_misses: int = 0
+
+    def summary(self) -> str:
+        """Show percentile bounds and conditional precision for successful refits."""
+        lines = [
+            f"{self.method} | nominal {self.level:.1%} | {self.effective}/{self.requested} successful refits | mean block {self.block:g} days"
+        ]
+        for name, pair in (
+            ("Volatility", self.volatility),
+            ("VaR", self.var),
+            ("ES", self.es),
+        ):
+            text = "withheld" if pair is None else f"{pair[0]:.4%} to {pair[1]:.4%}"
+            lines.append(f"{name} interval {text}")
+        lines.append(
+            f"Refits missing MC precision target: {self.precision_misses} overall, {self.var_precision_misses} VaR, {self.es_precision_misses} ES"
+        )
+        return "\n".join(lines)
+
 
 def indices(n: int, length: float, rng: np.random.Generator) -> NDArray[np.int64]:
     positions = np.arange(n)
@@ -71,7 +91,7 @@ def bootstrap(
     rng = np.random.default_rng(np.random.SeedSequence(result.seed).spawn(1)[0])
     values = []
     failed: Counter[str] = Counter()
-    misses = 0
+    misses = var_misses = es_misses = 0
     for _ in range(reps):
         sample = model._frame.iloc[indices(n, length, rng)]
         if model.method == "monotone":
@@ -99,6 +119,8 @@ def bootstrap(
             continue
         values.append((r.volatility, r.var, r.es))
         misses += int(not r.precision_met)
+        var_misses += int(not r.var_precision_met)
+        es_misses += int(not r.es_precision_met)
     effective = len(values)
     if failed:
         notes.append(f"{reps - effective} failed replicates: {dict(failed)}")
@@ -125,5 +147,7 @@ def bootstrap(
         bounds[0],
         bounds[1],
         bounds[2],
+        var_precision_misses=var_misses,
+        es_precision_misses=es_misses,
     )
     return replace(result, intervals=interval, warnings=tuple(notes))

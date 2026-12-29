@@ -40,3 +40,9 @@ Read `risk.observed_portfolio_days` for the number of days when every asset with
 `risk.imputed_tail_share` measures how much of the ES probability weight falls on days where any held or shorted asset needed completion. A value of 0.40 means 40% of the weight in the average tail came from such days. It does not measure the fraction of dollars lost, confidence in an estimate or the fraction of missing information.
 
 For each draw, days above VaR receive a full day of weight. Days tied at VaR split the remaining fractional weight equally. Divide the inferred weight by the total tail mass and average over draws. Fully blank rows are excluded from daily risk.
+
+## Read simulation precision separately for VaR and ES
+
+For a point estimate, check `risk.var_precision_met` and `risk.es_precision_met`. Each compares the standard error across completion draws with the larger of 1% of the absolute estimate and 0.00000001. The combined flag requires both to pass.
+
+With intervals, `risk.intervals.var_precision_misses` and `risk.intervals.es_precision_misses` count successful refits that missed the respective targets. A refit can miss both, so `precision_misses` counts their union. Failed refits have separate reasons in `failures`. Additional completion draws reduce Monte Carlo noise. They cannot supply new observed extreme losses or guarantee interval coverage.
