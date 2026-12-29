@@ -55,3 +55,43 @@ A profile of the 100-asset fit showed repeated DataFrame lookups in the overlap 
 Each synthetic panel has 2,500 Gaussian days and hides the first half for half the assets. The known covariance is a one-factor outer product plus diagonal noise. Compare relative Frobenius error and signed equal-weight volatility error against that truth. Seed 171, one timed run per method and size on Windows 11 with Python 3.13.3. Memory tracing includes Python-tracked allocations and adds overhead. It does not measure total process memory. Drop and zero use direct NumPy estimates. Library fits include auditing. Even baseline timings changed, so these observations do not isolate causal speedup.
 
 The two CSVs scaling.csv (commit a2b579e) and optimized.csv agree on both accuracy metrics to stored precision for all 24 rows. At 200 assets deletion had smaller absolute volatility error than EM (0.53% versus 1.00%). This single realization cannot establish estimator superiority.
+## How history length affects ES coverage
+
+In the longer Gaussian study, 175 of 200 nominal 90% ES intervals covered the true value. The exact 95% binomial range was 82.10–91.74%. The estimate reached the 87–93% gate in this setting, but 20 intervals still fell entirely below the target and five above it. The shorter history failed the gate. All intervals remain experimental.
+
+| Staggered history | 500 days | 2,000 days |
+| --- | ---: | ---: |
+| Observed days for New | 250 | 1,000 |
+| Expected observed tail days at 97.5% | 6.25 | 25 |
+| Independent trials | 400 | 200 |
+| Volatility coverage | 84.75% | 91.0% |
+| VaR coverage | 88.25% | 89.5% |
+| ES percentile coverage | 83.25% | 87.5% |
+| ES basic coverage | 83.25% | 89.0% |
+| ES log-basic coverage | 84.25% | 89.5% |
+
+The longer trial used seeds 55000–55199, with 199 stationary resamples per panel and mean block length 13. All 39,800 refits succeeded and met the simulation precision target at or below 80 draws. The shorter study used independent seeds and block length eight. Length and block size changed together, so the comparison cannot isolate the effect of length alone.
+
+For each panel, let L and U be the percentile endpoints and e the original ES estimate. The basic interval reflects the endpoints around e to give [2e − U, 2e − L]. For positive estimates and endpoints, the log-basic interval gives [e²/U, e²/L]. Both alternatives reuse exactly the same refits. The paired change is the average difference in coverage indicators. Its standard error uses the sample standard deviation of those differences divided by the square root of the trial count.
+
+Log reflection reduced the share of intervals entirely below true ES from 15.25% to 10% in short histories, while the share above rose from 1.5% to 5.75%. Its net gain was 1 percentage point with a paired standard error of 1.66 points. In long histories the gain was 2 points with a standard error of 2 points. Neither result justifies changing the default.
+
+### Complete-data controls by length
+
+Each cell reports 90% percentile ES coverage for 1,000 trials, each with 199 resamples. Seeds 41000–41999 are combined with the sample length. Expected block lengths were 6, 10 and 14 days respectively. Cases share bootstrap indices within a trial. These simulations are separate from the earlier smoothing experiment.
+
+| Loss process | 250 days | 1,000 days | 2,500 days |
+| --- | ---: | ---: | ---: |
+| Normal | 79.4% | 86.1% | 86.4% |
+| Student-t, 5 df | 72.8% | 84.1% | 85.2% |
+| Clustered volatility | 73.7% | 83.9% | 86.7% |
+| Structural break | 79.2% | 89.3% | 92.3% |
+
+Even with 2,500 complete days, Student-t coverage stayed below the gate for all three methods. The final column includes 62.5 effective tail observations. More history alone did not resolve the heavy-tail problem in these trials.
+
+Run from the repository root with an installed checkout. The second command uses the two recorded staggered studies in benchmarks/results and generates the complete controls. The checked-in es_history.csv includes widths, miss direction, valid counts and exact binomial limits.
+
+```sh
+python benchmarks/refit_study.py --runs 200 --days 2000 --first-seed 55000 --reps 199 --blocks 13 --out long-local.csv
+python -m benchmarks.es_history --out history-local.csv
+```

@@ -12,8 +12,9 @@ import coeval
 
 
 def trial(config):
-    seed, reps, block = config
-    data = coeval.synthetic(500, seed, gaps=False)
+    seed, reps, block, *options = config
+    days = options[0] if options else 500
+    data = coeval.synthetic(days, seed, gaps=False)
     sigma = np.sqrt(data.covariance.at["New", "New"])
     q = norm.ppf(0.975)
     truth = sigma * np.array([1, q, norm.pdf(q) / 0.025])
@@ -29,6 +30,7 @@ def trial(config):
     b = r.intervals
     row = dict(
         seed=seed,
+        days=days,
         block=block,
         reps=reps,
         failed=reps - b.effective,
@@ -84,10 +86,12 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--blocks", type=int, nargs="+", default=[8])
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--days", type=int, default=500)
+    parser.add_argument("--first-seed", type=int, default=7000)
     args = parser.parse_args()
     jobs = [
-        (seed, args.reps, b)
-        for seed in range(7000, 7000 + args.runs)
+        (seed, args.reps, b, args.days)
+        for seed in range(args.first_seed, args.first_seed + args.runs)
         for b in args.blocks
     ]
     with ProcessPoolExecutor(args.workers) as pool:
