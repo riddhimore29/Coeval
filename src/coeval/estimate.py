@@ -55,15 +55,14 @@ class Fit:
             return point
         return bootstrap(
             self,
-            point,
-            weights,
+            [(point, weights)],
             interval,
             block,
             replicates,
             draws,
             max_draws,
             min_donors,
-        )
+        )[0]
 
     def risk_batch(
         self,
@@ -74,22 +73,39 @@ class Fit:
         draws: int = 20,
         max_draws: int = 1000,
         min_donors: int = 20,
+        interval: float | None = None,
+        block: str | float = "auto",
+        replicates: int = 500,
     ) -> pd.DataFrame:
-        """Evaluate one portfolio per row. Supply a seed to share simulated days."""
+        """Evaluate one portfolio per row, optionally sharing stationary refits.
+
+        Use a seed for reproducible completions. Each intervals cell holds
+        marginal bounds and diagnostics for its portfolio. These experimental
+        intervals do not provide simultaneous coverage across portfolios.
+        """
         if weights.empty or not weights.index.is_unique:
             raise ValueError("Supply unique portfolio rows")
-        rows = [
-            self.risk(
-                w,
-                alpha,
-                seed=seed,
-                draws=draws,
-                max_draws=max_draws,
-                min_donors=min_donors,
-            ).to_frame()
+        portfolios: list[tuple[Risk, Weights]] = [
+            (evaluate(self, w, alpha, seed, draws, max_draws, min_donors), w)
             for _, w in weights.iterrows()
         ]
-        return pd.concat(rows, ignore_index=True).set_axis(weights.index)
+        results = (
+            [point for point, _ in portfolios]
+            if interval is None
+            else bootstrap(
+                self,
+                portfolios,
+                interval,
+                block,
+                replicates,
+                draws,
+                max_draws,
+                min_donors,
+            )
+        )
+        return pd.concat([r.to_frame() for r in results], ignore_index=True).set_axis(
+            weights.index
+        )
 
     def complete(
         self, draws: int = 20, seed: int | None = None, *, min_donors: int = 20

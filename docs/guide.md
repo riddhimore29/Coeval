@@ -64,3 +64,26 @@ print(risk.joint_gap_days, risk.joint_gap_tail_share)
 ```
 
 The same fields appear in batch results and in `risk.to_frame()`. When the tail depends on joint gaps, inspect whether complete donor days cover stress episodes relevant to the portfolio.
+
+## Compare portfolios with shared refits
+
+`fit.risk_batch` accepts the same interval, block and replicate settings as `fit.risk`. Pass one labelled portfolio per row. The model resamples the incomplete panel and refits once per replicate. All portfolios in a replicate use the same donor seed. Each can stop at a different draw count. Use a fixed seed to reproduce point estimates as well.
+
+```python
+import pandas as pd
+import coeval
+
+sample = coeval.synthetic(n=200, gaps=False)
+fit = coeval.fit(sample.returns, method="monotone")
+weights = pd.DataFrame(
+    {"Old": [0.0, 0.0], "New": [0.5, 0.5], "Fund": [0.5, -0.5]},
+    index=["long", "spread"],
+)
+table = fit.risk_batch(weights, interval=0.90, replicates=20, seed=7)
+for label, row in table.iterrows():
+    bounds = row["intervals"]
+    print(label, row["es"], bounds["es"], bounds["effective"])
+    print(row["warnings"])
+```
+
+Twenty replicates demonstrate the API only. The default is 500. Each interval applies to one measure and portfolio. Shared refits do not give simultaneous coverage across rows or an interval for their difference. A failed fit counts against every portfolio. A portfolio-specific failure affects only its own row. Inspect failures and precision misses before using the experimental bounds.

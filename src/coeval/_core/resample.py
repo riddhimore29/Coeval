@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -60,17 +60,32 @@ def indices(n: int, length: float, rng: np.random.Generator) -> NDArray[np.int64
     return np.asarray((anchors[last] + positions - last) % n, dtype=np.int64)
 
 
+@dataclass
+class _Replicates:
+    values: list[tuple[float, float, float]] = field(default_factory=list)
+    failures: Counter[str] = field(default_factory=Counter)
+    misses: int = 0
+    var_misses: int = 0
+    es_misses: int = 0
+
+    def add(self, r: Risk) -> None:
+        self.values.append((r.volatility, r.var, r.es))
+        self.misses += int(not r.precision_met)
+        self.var_misses += int(not r.var_precision_met)
+        self.es_misses += int(not r.es_precision_met)
+
+
 def bootstrap(
     model: Fit,
-    result: Risk,
-    w: Weights,
+    portfolios: list[tuple[Risk, Weights]],
     level: float,
     block: str | float,
     reps: int,
     draws: int,
     cap: int,
     minimum: int,
-) -> Risk:
+) -> list[Risk]:
+    """Share refits across portfolios while tracking each completion separately."""
     from ..estimate import fit
 
     count(reps)
@@ -78,7 +93,7 @@ def bootstrap(
     length = float(round(n ** (1 / 3))) if block == "auto" else float(block)
     if not 0 < level < 1 or reps < 2 or not 1 <= length <= n:
         raise ValueError("Check interval, replicates and block length")
-    notes = list(result.warnings)
+    notes: list[str] = []
     notes.append("Experimental intervals; ES coverage uncalibrated")
     if length == 1:
         notes.append("Independent rows ignore serial dependence")
@@ -88,10 +103,10 @@ def bootstrap(
         notes.append(
             "Resampling masks assumes stationarity; fixed inception dates violate this assumption"
         )
-    rng = np.random.default_rng(np.random.SeedSequence(result.seed).spawn(1)[0])
-    values = []
-    failed: Counter[str] = Counter()
-    misses = var_misses = es_misses = 0
+    rng = np.random.default_rng(
+        np.random.SeedSequence(portfolios[0][0].seed).spawn(1)[0]
+    )
+    records = [_Replicates() for _ in portfolios]
     for _ in range(reps):
         sample = model._frame.iloc[indices(n, length, rng)]
         if model.method == "monotone":
@@ -106,21 +121,44 @@ def bootstrap(
                 tol=model._tol,
                 max_iter=model._max_iter,
             )
-            r = fitted.risk(
-                w,
-                result.alpha,
-                seed=child,
-                draws=draws,
-                max_draws=cap,
-                min_donors=minimum,
-            )
         except CoevalError as err:
-            failed[type(err).__name__] += 1
+            for record in records:
+                record.failures[type(err).__name__] += 1
             continue
-        values.append((r.volatility, r.var, r.es))
-        misses += int(not r.precision_met)
-        var_misses += int(not r.var_precision_met)
-        es_misses += int(not r.es_precision_met)
+        for (result, w), record in zip(portfolios, records, strict=True):
+            try:
+                record.add(
+                    fitted.risk(
+                        w,
+                        result.alpha,
+                        seed=child,
+                        draws=draws,
+                        max_draws=cap,
+                        min_donors=minimum,
+                    )
+                )
+            except CoevalError as err:
+                record.failures[type(err).__name__] += 1
+    return [
+        _finish(result, record, notes, level, length, reps)
+        for (result, _), record in zip(portfolios, records, strict=True)
+    ]
+
+
+def _finish(
+    result: Risk,
+    record: _Replicates,
+    common: list[str],
+    level: float,
+    length: float,
+    reps: int,
+) -> Risk:
+    notes = [*result.warnings, *common]
+    values = record.values
+    failed = record.failures
+    misses = record.misses
+    var_misses = record.var_misses
+    es_misses = record.es_misses
     effective = len(values)
     if failed:
         notes.append(f"{reps - effective} failed replicates: {dict(failed)}")
