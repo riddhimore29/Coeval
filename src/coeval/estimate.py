@@ -1,0 +1,125 @@
+"""Public covariance estimators."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from ._core.em import check, em
+from ._core.monotone import monotone
+from .exceptions import (
+    InsufficientOverlapError,
+    InvalidPanelError,
+    NoOverlapError,
+    NumericalStabilityError,
+)
+from .panel import Panel, _validate, audit
+
+
+@dataclass(frozen=True)
+class Fit:
+    labels: tuple[str, ...]
+    _mu: tuple[float, ...]
+    _cov: tuple[tuple[float, ...], ...]
+    method: str
+    condition_number: float
+    log_likelihood: tuple[float, ...]
+    relative_changes: tuple[float, ...]
+    warnings: tuple[str, ...]
+    n_obs: int
+    converged: bool = True
+    assumptions: tuple[str, ...] = ("Stable Gaussian moments", "Ignorable missingness")
+    seed: None = None
+    version: str = "0.1.0.dev0"
+
+    @property
+    def covariance(self) -> pd.DataFrame:
+        return pd.DataFrame(
+            self._cov, index=list(self.labels), columns=list(self.labels)
+        )
+
+    @property
+    def mean(self) -> "pd.Series[float]":
+        return pd.Series(self._mu, index=list(self.labels))
+
+    @property
+    def iterations(self) -> int:
+        return len(self.relative_changes)
+
+
+def fit(
+    returns: Panel,
+    method: str = "em",
+    *,
+    names: Sequence[str] | None = None,
+    tol: float = 1e-6,
+    max_iter: int = 1000,
+    min_overlap: int = 60,
+) -> Fit:
+    """Estimate Gaussian ML moments from returns under ignorable missingness.
+
+    Use em for arbitrary gaps or monotone for staggered starts. Supply names
+    for arrays. tol bounds relative change and max_iter limits EM steps.
+    min_overlap controls warnings. Empty days contribute no information.
+    Raises CoevalError subclasses on unsupported data or failed convergence.
+    """
+    if (
+        method not in ("em", "monotone")
+        or not 0 < tol < 1
+        or not isinstance(max_iter, int)
+        or max_iter < 1
+    ):
+        raise ValueError("Check method, tol and max_iter")
+    frame, notes = _validate(returns, names)
+    a = audit(frame, min_overlap=min_overlap)
+    if a.no_overlap:
+        raise NoOverlapError(a.no_overlap)
+    if a.errors:
+        raise InvalidPanelError("; ".join(a.errors))
+    x = frame.dropna(how="all").to_numpy(dtype=float)
+    n, p = x.shape
+    if n <= p:
+        raise InsufficientOverlapError(p + 1, n)
+    if p > 1:
+        shared = int(a.overlap.to_numpy()[np.triu_indices(p, 1)].min())
+        if shared < 3:
+            raise InsufficientOverlapError(3, shared)
+    # Each observed subset needs enough joint rows for conditional regressions.
+    for pattern in a.patterns:
+        if not any(pattern):
+            continue
+        hidden = ~np.array(pattern)
+        for j in np.flatnonzero(hidden):
+            required = np.array(pattern)
+            required[j] = True
+            available = int(np.isfinite(x[:, required]).all(axis=1).sum())
+            if available <= required.sum():
+                raise InsufficientOverlapError(int(required.sum()) + 1, available)
+    history: tuple[float, ...] = ()
+    changes: tuple[float, ...] = ()
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            if method == "em":
+                mu, s, history, changes = em(x, tol, max_iter)
+            else:
+                mu, s = monotone(x)
+            cond = check(s)
+    except (np.linalg.LinAlgError, FloatingPointError) as exc:
+        raise NumericalStabilityError(
+            "Singular covariance or numerical overflow"
+        ) from exc
+    notes.extend(a.warnings)
+    if cond > 1e10:
+        notes.append(f"Ill-conditioned covariance: {cond:g}")
+    return Fit(
+        tuple(frame.columns),
+        tuple(mu.tolist()),
+        tuple(tuple(row) for row in s.tolist()),
+        method,
+        cond,
+        history,
+        changes,
+        tuple(notes),
+        n,
+    )

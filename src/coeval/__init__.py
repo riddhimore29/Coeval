@@ -1,4 +1,6 @@
 from .datasets import synthetic as synthetic
+from .estimate import Fit as Fit
+from .estimate import fit as fit
 from .exceptions import CoevalError as CoevalError
 from .exceptions import ConvergenceError as ConvergenceError
 from .exceptions import DuplicateDateError as DuplicateDateError

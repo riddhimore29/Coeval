@@ -1,2 +1,5 @@
-# 0.1.0.dev0 — Foundation
-Panel audit complete. 11 tests passed on Windows Python 3.13, strict mypy and Ruff passed. No risk results. Next implement Gaussian EM and monotone regression. Remote authentication unavailable. See git log -1 for current commit, roadmap for remaining gates and decisions for open questions.
+# 0.1.0.dev0 — covariance prototype
+Branch dev/foundation. Specification 8002486, audit 0991e37. Use git log -1 for current head. GitHub authentication blocked pushes and milestone sync. Remote CI unverified.
+Implemented audit, Gaussian EM and monotone regression. Next add joint residual recycling with donor checks, exact preservation and skewed-tail tests. Portfolio risk, refit intervals and comparisons remain open. See roadmap for later work.
+Windows 11, Python 3.13.3. 38 passed, zero failed or skipped. Combined coverage 95%. Strict mypy and Ruff passed. Wheel and sdist passed Twine. Clean wheel ran quick start and agreement experiment. Runtime pip-audit reported no known vulnerabilities.
+Ten seeded staggered panels gave maximum absolute errors 2.79211014e-8 for means and 2.82251684e-8 for covariance in percentage units. See decisions for initial failure. No calibrated risk results. Conservative overlap screening may reject sparse estimable panels. Review low-overlap convergence, rank checks and reference literature before release.
