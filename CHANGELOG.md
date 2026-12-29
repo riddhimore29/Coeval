@@ -13,3 +13,4 @@ Reduced repeated overlap lookups and conditional support checks. Retained pre- a
 Added local MkDocs guide, validation tables, API reference and executable examples. CI builds documentation without deployment.
 Added observed portfolio day counts and tie-aware imputed ES tail weight. Corrected the quantile boundary for positive confidence levels rounding to full tail mass.
 Compared three ES interval constructions across history lengths, including 39,800 additional staggered refits. No change to production intervals.
+CI supersedes older runs on the same ref and avoids duplicate Dependabot push jobs. The full matrix remains enabled.

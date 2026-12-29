@@ -11,3 +11,4 @@ After a290e8a, 70 tests passed locally with 96% combined coverage. Documentation
 Tail provenance diagnostics on dev/one-day-risk. Nine risk tests passed. Observed portfolio support excludes zero-weight assets. This diagnostic is distinct from parameter uncertainty.
 After 54838b9, ES history study recorded 87.5% long-panel coverage and 85.2% complete Student-t coverage at 2500 days. No change to the default method. Next investigate heavy-tail uncertainty using independent validation seeds. See docs/validation.md.
 Local verification on Windows Python 3.13.3: 77 passed, zero failures or skips, 96% combined coverage. Ruff, strict mypy and strict MkDocs build passed.
+CI follow-up after cef43e7. GitHub reported macOS runner capacity cancellations for two jobs on 54838b9. The other 11 succeeded. Retain all 12 OS/Python combinations plus the documentation build. No deployment.
