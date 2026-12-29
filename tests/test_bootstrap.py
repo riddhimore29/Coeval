@@ -94,3 +94,41 @@ def test_precision_by_measure(monkeypatch):
     assert b.precision_misses <= b.var_precision_misses + b.es_precision_misses
     assert "ES interval" in risk.summary()
     assert risk.to_frame().at[0, "es_precision_met"] == risk.es_precision_met
+
+
+def test_donor_ranges_include_failed_replicates(monkeypatch):
+    from coeval._core import resample
+
+    f = c.fit(c.synthetic(100, gaps=False).returns, "monotone")
+    paths = iter(
+        [np.tile(np.arange(50), 2), np.arange(100), np.tile(np.arange(75, 100), 4)]
+    )
+    monkeypatch.setattr(resample, "indices", lambda *_: next(paths))
+    result = f.risk(
+        {"Old": 0, "New": 1, "Fund": 0},
+        seed=7,
+        interval=0.9,
+        replicates=3,
+        max_draws=20,
+    )
+    assert result.intervals.complete_row_range == (0, 100)
+    assert result.intervals.distinct_donor_range == (0, 50)
+    assert result.intervals.effective == 2
+    assert result.intervals.es is None
+    assert "distinct donor dates" in result.summary()
+    assert result.to_frame().at[0, "intervals"]["complete_row_range"] == (0, 100)
+
+
+def test_exactly_ten_replicates_per_tail():
+    from coeval._core.resample import _finish, _Replicates
+
+    result = c.fit(c.synthetic(50).complete).risk(
+        {"Old": 1, "New": 0, "Fund": 0}, seed=7
+    )
+    record = _Replicates()
+    for _ in range(200):
+        record.add(result)
+    for n in [200, 199]:
+        b = _finish(result, record, [], 0.9, 4, n, (50, 50), (20, 40))
+        assert any("ten replicates" in w for w in b.warnings) == (n < 200)
+        record.values.pop()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -32,6 +33,8 @@ class Intervals:
 
     var_precision_misses: int = 0
     es_precision_misses: int = 0
+    complete_row_range: tuple[int, int] | None = None
+    distinct_donor_range: tuple[int, int] | None = None
 
     def summary(self) -> str:
         """Show percentile bounds and conditional precision for successful refits."""
@@ -48,6 +51,12 @@ class Intervals:
         lines.append(
             f"Refits missing MC precision target: {self.precision_misses} overall, {self.var_precision_misses} VaR, {self.es_precision_misses} ES"
         )
+        if self.complete_row_range and self.distinct_donor_range:
+            lo, hi = self.complete_row_range
+            a, b = self.distinct_donor_range
+            lines.append(
+                f"All resamples: {lo}–{hi} complete rows, {a}–{b} distinct donor dates"
+            )
         return "\n".join(lines)
 
 
@@ -107,8 +116,15 @@ def bootstrap(
         np.random.SeedSequence(portfolios[0][0].seed).spawn(1)[0]
     )
     records = [_Replicates() for _ in portfolios]
+    complete = model._frame.notna().all(axis=1).to_numpy(dtype=bool)
+    row_counts = []
+    unique_counts = []
     for _ in range(reps):
-        sample = model._frame.iloc[indices(n, length, rng)]
+        positions = indices(n, length, rng)
+        donor_positions = positions[complete[positions]]
+        row_counts.append(len(donor_positions))
+        unique_counts.append(len(np.unique(donor_positions)))
+        sample = model._frame.iloc[positions]
         if model.method == "monotone":
             sample = sample.iloc[
                 np.argsort(sample.notna().sum(axis=1).to_numpy(), kind="stable")
@@ -139,8 +155,10 @@ def bootstrap(
                 )
             except CoevalError as err:
                 record.failures[type(err).__name__] += 1
+    row_range = min(row_counts), max(row_counts)
+    unique_range = min(unique_counts), max(unique_counts)
     return [
-        _finish(result, record, notes, level, length, reps)
+        _finish(result, record, notes, level, length, reps, row_range, unique_range)
         for (result, _), record in zip(portfolios, records, strict=True)
     ]
 
@@ -152,6 +170,8 @@ def _finish(
     level: float,
     length: float,
     reps: int,
+    row_range: tuple[int, int],
+    unique_range: tuple[int, int],
 ) -> Risk:
     notes = [*result.warnings, *common]
     values = record.values
@@ -164,7 +184,7 @@ def _finish(
         notes.append(f"{reps - effective} failed replicates: {dict(failed)}")
     if misses:
         notes.append(f"{misses} replicates missed Monte Carlo target")
-    if effective * (1 - level) / 2 < 10:
+    if effective * (1 - Decimal(str(level))) / 2 < 10:
         notes.append("Fewer than ten replicates per interval tail")
     bounds: list[tuple[float, float] | None] = [None] * 3
     if effective >= max(2, 0.9 * reps):
@@ -187,5 +207,7 @@ def _finish(
         bounds[2],
         var_precision_misses=var_misses,
         es_precision_misses=es_misses,
+        complete_row_range=row_range,
+        distinct_donor_range=unique_range,
     )
     return replace(result, intervals=interval, warnings=tuple(notes))

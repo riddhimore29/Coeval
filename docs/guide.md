@@ -87,3 +87,9 @@ for label, row in table.iterrows():
 ```
 
 Twenty replicates demonstrate the API only. The default is 500. Each interval applies to one measure and portfolio. Shared refits do not give simultaneous coverage across rows or an interval for their difference. A failed fit counts against every portfolio. A portfolio-specific failure affects only its own row. Inspect failures and precision misses before using the experimental bounds.
+
+## How much donor history did the bootstrap use?
+
+When requesting intervals, read `risk.intervals.complete_row_range` and `risk.intervals.distinct_donor_range`. The first pair gives the smallest and largest counts of complete rows among all requested resamples. The second counts distinct original row positions represented by those complete rows. Repeated copies of one date count once in the second range. Ranges include failed attempts, before fitting and before drawing residuals.
+
+These are potential donors, not a count of donors selected by completion. Their count can vary because stationary resampling moves observations and masks together. A resample might contain many rows but very few distinct dates. The ranges do not measure statistical independence or replace the failure counts.

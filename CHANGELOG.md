@@ -21,3 +21,4 @@ Added joint_gap_days and joint_gap_tail_share to daily and batch risk results fo
 Added paired Gaussian and Student-t validation of joint residual dependence for shared, staggered and irregular gaps. Included the zero-correlation cases where the control had lower mean error.
 Added experimental batch portfolio intervals. Portfolio rows reuse fitted bootstrap samples and retain independent precision and failure diagnostics.
 Measured marginal interval coverage for two incomplete holdings across three masks. Documented failed ES calibration and paired draw-budget sensitivity.
+Report complete row and distinct donor date ranges across every bootstrap attempt. Corrected rounding at exactly ten expected replicates per interval tail.
