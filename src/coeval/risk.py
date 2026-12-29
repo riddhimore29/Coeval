@@ -13,6 +13,7 @@ import pandas as pd
 
 from ._core.complete import count, samples
 from ._core.em import Array
+from ._core.resample import Intervals
 from .exceptions import InvalidWeightsError, NumericalStabilityError
 
 if TYPE_CHECKING:
@@ -38,6 +39,7 @@ class Risk:
     assumptions: tuple[str, ...]
     version: str
     donors: int
+    intervals: Intervals | None = None
 
     def to_frame(self) -> pd.DataFrame:
         """Return one labelled row, with daily returns expressed in decimal units."""
@@ -50,6 +52,7 @@ class Risk:
                 f"One day | {self.method} | {self.draws} draws",
                 f"Volatility {self.volatility:.4%} | VaR ({self.alpha:.2%}) {self.var:.4%} | ES {self.es:.4%}",
                 f"MC standard errors: VaR {self.var_mcse:.3g}, ES {self.es_mcse:.3g}",
+                *([str(self.intervals)] if self.intervals else []),
                 *self.warnings,
             )
         )

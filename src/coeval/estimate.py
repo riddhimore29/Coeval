@@ -9,6 +9,7 @@ import pandas as pd
 from ._core.complete import Completion, count, samples
 from ._core.em import check, em
 from ._core.monotone import monotone
+from ._core.resample import bootstrap
 from .exceptions import (
     InsufficientOverlapError,
     InvalidPanelError,
@@ -32,6 +33,9 @@ class Fit:
     n_obs: int
     _frame: pd.DataFrame = field(repr=False, compare=False)
 
+    _tol: float
+    _max_iter: int
+
     def risk(
         self,
         weights: Weights,
@@ -41,9 +45,25 @@ class Fit:
         draws: int = 20,
         max_draws: int = 1000,
         min_donors: int = 20,
+        interval: float | None = None,
+        block: str | float = "auto",
+        replicates: int = 500,
     ) -> Risk:
         """Daily volatility and positive-loss VaR and ES. Weights are never normalized."""
-        return evaluate(self, weights, alpha, seed, draws, max_draws, min_donors)
+        point = evaluate(self, weights, alpha, seed, draws, max_draws, min_donors)
+        if interval is None:
+            return point
+        return bootstrap(
+            self,
+            point,
+            weights,
+            interval,
+            block,
+            replicates,
+            draws,
+            max_draws,
+            min_donors,
+        )
 
     def risk_batch(
         self,
@@ -189,4 +209,6 @@ def fit(
         tuple(notes),
         n,
         frame.copy(deep=True),
+        tol,
+        max_iter,
     )
