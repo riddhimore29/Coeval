@@ -13,3 +13,4 @@ After 54838b9, ES history study recorded 87.5% long-panel coverage and 85.2% com
 Local verification on Windows Python 3.13.3: 77 passed, zero failures or skips, 96% combined coverage. Ruff, strict mypy and strict MkDocs build passed.
 CI follow-up after cef43e7. GitHub reported macOS runner capacity cancellations for two jobs on 54838b9. The other 11 succeeded. Retain all 12 OS/Python combinations plus the documentation build. No deployment.
 Separate VaR and ES precision diagnostics implemented on dev/one-day-risk. All 16 risk and bootstrap tests passed locally. Interval construction unchanged.
+After fb0253e, 90 local tests passed with 96% combined coverage, strict typing, Ruff and MkDocs. Paired t5 stress tests yielded 74% ES coverage at both draw caps. Studentized controls missed the gate on t3 and skewed losses. Next isolate the role of conditional residual scale in a research-only comparison before considering methodology changes. No publication.

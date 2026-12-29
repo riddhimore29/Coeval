@@ -15,3 +15,4 @@ Added observed portfolio day counts and tie-aware imputed ES tail weight. Correc
 Compared three ES interval constructions across history lengths, including 39,800 additional staggered refits. No change to production intervals.
 CI supersedes older runs on the same ref and avoids duplicate Dependabot push jobs. The full matrix remains enabled.
 Report VaR and ES precision separately for point estimates and refits. Format interval bounds in daily percentage units and use decimal arithmetic at the ten-donor-tail-day warning boundary.
+Recorded paired heavy-tail refit studies and independent studentized ES experiments. Public interval defaults unchanged.

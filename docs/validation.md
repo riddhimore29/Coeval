@@ -95,3 +95,44 @@ Run from the repository root with an installed checkout. The second command uses
 python benchmarks/refit_study.py --runs 200 --days 2000 --first-seed 55000 --reps 199 --blocks 13 --out long-local.csv
 python -m benchmarks.es_history --out history-local.csv
 ```
+
+## Heavy-tail stress test with unequal histories
+
+Increasing the maximum completion draws from 80 to 1,000 eliminated all 3,544 simulation precision misses in 39,800 refits, yet exactly the same 52 ES intervals missed the population target. **ES coverage was 74% under both caps.** Precision conditional on a panel cannot establish calibration across panels.
+
+| Default draw cap | Coverage | Exact 95% binomial range | Entirely below target | Entirely above target |
+| --- | ---: | ---: | ---: | ---: |
+| Volatility | 81.0% | 74.87–86.19% | 34 | 4 |
+| VaR | 87.5% | 82.10–91.74% | 20 | 5 |
+| ES | 74.0% | 67.34–79.93% | 51 | 1 |
+
+Each of 200 panels uses 500 independent days with three assets. Multiply every asset on the same Gaussian day by a shared factor sqrt(3/U), where U is an independent chi-square draw with five degrees of freedom for each day. This gives a multivariate Student-t with five degrees of freedom and preserves the population covariance. Hide the first half of New and hold only that asset. Seeds 82000–82199 are fresh. Both runs use the same panels, 199 stationary resamples per panel, mean block eight, nominal 90% bounds, 97.5% tails and monotone regression. Zero refits failed under either cap. These are paired runs on 200 panels, not 400 independent observations.
+
+At the default cap the average signed ES error relative to truth was −4.28%. Empirical ES on the corresponding complete panels averaged −1.64%. Inferred days accounted for 49.41% of estimated ES tail weight. A shared daily scale makes large residuals more likely during large observed moves. Unconditional residual recycling can break that link. This experiment does not isolate that mechanism from short tail histories or nonstationary masks.
+
+## Studentized intervals on complete independent losses
+
+The separate experiment below compares two methods on identical bootstrap samples. Each setting uses 1,000 complete histories with 199 independent-row resamples, seeds 91000–91999 combined with length, and a nominal 90% interval for 97.5% ES. Normal and Student-t losses have unit variance. Centered lognormal losses are exp(Z) minus exp(0.5) for a standard normal Z.
+
+| Loss model | Days | Percentile | Studentized | Change in mean width |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 500 | 84.4% | 89.0% | +22% |
+| Normal | 2,000 | 88.1% | 89.3% | +4% |
+| Student-t, 5 df | 500 | 79.0% | 88.4% | +42% |
+| Student-t, 5 df | 2,000 | 84.7% | 87.7% | +10% |
+| Student-t, 3 df | 500 | 78.1% | 85.9% | +126% |
+| Student-t, 3 df | 2,000 | 85.8% | 86.5% | +25% |
+| Centered lognormal | 500 | 77.3% | 85.0% | +49% |
+| Centered lognormal | 2,000 | 86.1% | 86.4% | +14% |
+
+For independent losses the research code estimates the ES standard error from the sample standard deviation of positive excesses over empirical VaR, divided by 0.025 times the square root of n. Standardize each resampled ES deviation by its own standard error. Subtract the upper and lower pivot quantiles times the original standard error from the original ES to form the endpoints. Zero-error pivots are counted and excluded. Withhold studentized bounds when fewer than 90% remain or the original standard error is zero. No pivots were excluded in these trials.
+
+For 500-day Student-t losses with five degrees of freedom the paired gain was 9.4 percentage points with standard error 1.11 points. The three-degree and lognormal settings missed the gate at both lengths. This reference standard error does not account for serial dependence, estimated missing returns or parameter refitting. Studentization remains research-only.
+
+Reproduce from the repository root with the checkout installed. See benchmarks/results for heavy_refit.csv, heavy_refit_default.csv and studentized_es.csv. Use fresh paths for the refit outputs.
+
+```sh
+python -m benchmarks.heavy_refit --cap 80 --out heavy-local.csv
+python -m benchmarks.heavy_refit --cap 1000 --out heavy-default-local.csv
+python -m benchmarks.studentized_es --out studentized-local.csv
+```
