@@ -180,3 +180,50 @@ The recorded files are benchmarks/results/conditional_scale.csv and conditional_
 python -m benchmarks.conditional_scale --out scale-local.csv
 python -m benchmarks.conditional_scale --runs 100 --draws 160 --out scale-160-local.csv
 ```
+
+## What happens when multiple holdings have gaps?
+
+Joint recycling reduced mean absolute ES error in all 24 tested settings with positive or negative residual correlation. The separate-draw control had slightly lower mean absolute error in all 12 zero-correlation settings. These results measure one-day point estimates. They do not validate interval coverage.
+
+### Paired design
+
+Each 600-day panel contains a fully observed market proxy and two holdings. Their market slopes are 0.6 and 0.8. The market and residuals have daily standard deviations of 1%. Residual correlations are −0.7, 0 or +0.7. We used Gaussian data and a five-degree Student-t model with a common daily scale. The complete histories and population covariance are retained or reproducible from seeds 125000–125199.
+
+Each of the 200 seeds is reused across distributions, correlations and masks for paired comparisons. This gives 3,600 fits, not 3,600 independent seeds. All masks hide 600 cells. They differ in how those omissions overlap.
+
+| Mask | A missing | B missing | Both missing | Complete donors | Fit |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Shared launch | First 300 | First 300 | 300 | 300 | Monotone |
+| Staggered launches | First 200 | First 400 | 200 | 200 | Monotone |
+| Irregular | 300 | 300 | 200 | 200 | EM |
+
+For irregular gaps we shuffled a fixed set of masks independently of returns. All fits use the public completion method with 40 draws and seed equal to the panel seed plus 500000. On doubly missing dates only, the control pairs A from one draw with B from the next draw in cyclic order. Each date retains exactly the same collection of values for each asset. This isolates the effect of pairing, while inducing dependence across control draws. Draw-level standard errors for that control are only descriptive. The reported paired standard errors use the 200 seeds within each setting.
+
+### Portfolio errors
+
+The long portfolio holds 50% of each asset. The spread holds +50% of A and −50% of B. Both assign zero to the market. For each seed, take the absolute relative difference between average completed 97.5% ES and empirical ES from the unmasked panel. Average those errors over seeds. The final column is the reduction in percentage points, with one paired standard error.
+
+| Selected case | Portfolio | Joint | Separate | Reduction |
+| --- | --- | ---: | ---: | ---: |
+| Gaussian, shared, +0.7 | Spread | 4.26% | 57.92% | 53.66 ± 0.82 |
+| Student-t, shared, +0.7 | Spread | 8.39% | 48.25% | 39.87 ± 1.23 |
+| Student-t, staggered, +0.7 | Spread | 10.36% | 35.41% | 25.05 ± 1.25 |
+| Student-t, irregular, +0.7 | Spread | 9.84% | 34.45% | 24.61 ± 1.28 |
+| Gaussian, shared, −0.7 | Long | 2.72% | 15.16% | 12.44 ± 0.35 |
+| Student-t, staggered, 0 | Spread | 9.32% | 8.42% | −0.90 ± 0.25 |
+
+The largest differences occur when positions offset each other. Breaking the pairing removes some of that offset and can overstate spread risk. The signed bias against population ES is a separate calculation in the benchmark. For example, for the Gaussian shared-launch spread at +0.7, the joint estimate had −1.48% signed bias and the control had +56.14%.
+
+### Check the dependence directly
+
+Subtract the fitted conditional means given the market from both returns. For each panel we measure correlation across completed draws on doubly missing dates. We also count how often both residuals fall below the marginal population fifth-percentile thresholds. The held-out comparison uses actual hidden values with the same fitted means.
+
+For Student-t panels at +0.7, averaging equally over the three masks gave residual correlations of 0.699 in held-out data, 0.698 in joint completions and −0.001 in the control. Simultaneous lower-tail frequencies were 2.40%, 2.37% and 0.26% respectively. Even at zero correlation, Student-t residuals can share extremes because of the common daily scale. Joint completion reproduced a 0.57% frequency versus 0.62% held out and 0.25% after re-pairing.
+
+The fixed 40-draw budget missed the 1% ES simulation precision target for 158 long and 687 spread estimates out of 3,600 joint estimates each. All results remain included. Real-world delistings, changing relationships and multiple irregular calendars may behave differently.
+
+Reproduce all 36 comparisons from an installed checkout. The command prints the table and writes per-panel results to a new file. The recorded data are in benchmarks/results/joint_gaps.csv.
+
+```sh
+python -m benchmarks.joint_gaps --out joint-local.csv
+```

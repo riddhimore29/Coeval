@@ -18,3 +18,4 @@ Report VaR and ES precision separately for point estimates and refits. Format in
 Recorded paired heavy-tail refit studies and independent studentized ES experiments. Public interval defaults unchanged.
 Added a research-only paired residual-scale study with Gaussian and heavy-tailed controls, public API parity checks and a 160-draw sensitivity check. Production estimates unchanged.
 Added joint_gap_days and joint_gap_tail_share to daily and batch risk results for portfolios with multiple incomplete holdings.
+Added paired Gaussian and Student-t validation of joint residual dependence for shared, staggered and irregular gaps. Included the zero-correlation cases where the control had lower mean error.

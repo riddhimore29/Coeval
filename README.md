@@ -37,3 +37,5 @@ Call coeval.compare with the same returns and weights. The default rows show com
 Install with `python -m pip install ".[docs]"`, then run `python -m mkdocs build --strict`. Read the [user guide](docs/guide.md) and [validation studies](docs/validation.md). In 400 additional staggered Gaussian panels, nominal 90% ES intervals covered 83.25%. Intervals remain experimental.
 
 **Heavy-tail limitation.** With 250 observed days in 500-day Student-t histories, the nominal 90% ES interval covered the true ES in 148 of 200 simulations (74%). Increasing the draw cap did not improve coverage. See the [stress tests](docs/validation.md#heavy-tail-stress-test-with-unequal-histories).
+
+For portfolios with several incomplete holdings, inspect `risk.joint_gap_days` and `risk.joint_gap_tail_share`. See the [paired dependence experiment](docs/validation.md#what-happens-when-multiple-holdings-have-gaps) for the effect of preserving joint residuals.
