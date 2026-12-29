@@ -1,0 +1,25 @@
+n,p,seed,method,seconds,peak_traced_mib,relative_cov_error,relative_vol_bias,system,cpu,python,numpy,pandas,scipy,coeval,threads
+2500,10,171,drop,0.0043397,0.2530994,0.06816918,-0.01309097,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,10,171,zero,0.0012118,0.441206,0.4231626,-0.2070142,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,10,171,monotone,0.0690326,0.7845726,0.05988599,-0.001221337,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,10,171,em,0.1182645,1.272661,0.05988599,-0.001221341,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,20,171,drop,0.0018781,0.4431171,0.06662119,-0.02151214,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,20,171,zero,0.0014479,0.8223276,0.4521334,-0.229759,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,20,171,monotone,0.1100697,1.389566,0.05212687,-0.01417961,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,20,171,em,0.1757475,2.512662,0.05212687,-0.01417961,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,50,171,drop,0.0024987,1.015665,0.0605274,-0.01551067,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,50,171,zero,0.0022129,1.966966,0.4240278,-0.2093941,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,50,171,monotone,0.2788876,3.364488,0.04936478,-0.008612625,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,50,171,em,0.5555225,6.289514,0.04936478,-0.008612628,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,100,171,drop,0.0069108,1.988924,0.0701855,-0.01831882,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,100,171,zero,0.0069747,3.893106,0.435043,-0.2131492,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,100,171,monotone,0.8958101,6.68973,0.0578867,-0.007879252,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,100,171,em,1.424079,12.73654,0.0578867,-0.007879256,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,200,171,drop,0.0107262,4.127443,0.07108055,-0.005340826,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,200,171,zero,0.0110377,7.937448,0.4216366,-0.2048063,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,200,171,monotone,3.492467,13.42092,0.06751781,-0.01003688,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,200,171,em,3.216683,26.34613,0.06751782,-0.01003689,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,500,171,drop,0.0343071,11.45853,0.07577296,-0.01762278,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,500,171,zero,0.0555888,20.986,0.4482696,-0.2222069,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,500,171,monotone,26.08287,34.58973,0.06893048,-0.01354842,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1
+2500,500,171,em,17.52267,72.88001,0.06893049,-0.01354843,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",3.13.3,2.6.0,3.1.2,1.18.1,0.1.0.dev0,1

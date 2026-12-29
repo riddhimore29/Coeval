@@ -3,7 +3,7 @@
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
-from itertools import combinations, groupby
+from itertools import groupby
 from typing import Any
 
 import numpy as np
@@ -164,8 +164,11 @@ def audit(
         notes.append(f"{len(empty)} entirely missing rows")
     absent = []
     short = []
-    for a, b in combinations(x.columns, 2):
-        count = int(overlap[b].to_numpy()[x.columns.get_loc(a)])
+    shared = overlap.to_numpy()
+    labels = x.columns.tolist()
+    for i, j in np.argwhere(np.triu(shared < min_overlap, k=1)):
+        a, b = labels[i], labels[j]
+        count = int(shared[i, j])
         if count == 0:
             absent.append((a, b))
             errors.append(f"{a}, {b}: no overlap")

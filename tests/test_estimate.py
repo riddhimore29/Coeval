@@ -85,3 +85,14 @@ def test_regression_support():
         monotone(np.ones((2, 2)))
     with pytest.raises(c.NumericalStabilityError, match="Rank"):
         monotone(np.ones((4, 2)))
+
+
+def test_joint_support_despite_pairwise_overlap():
+    x = np.random.default_rng(7).normal(size=(15, 4))
+    for j in range(4):
+        x[3 * j : 3 * j + 3, j] = np.nan
+    panel = pd.DataFrame(x, columns=list("ABCD"))
+    assert c.audit(panel).overlap.to_numpy().min() == 9
+    with pytest.raises(c.InsufficientOverlapError) as exc:
+        c.fit(panel)
+    assert (exc.value.required, exc.value.available) == (5, 3)

@@ -40,3 +40,18 @@ python benchmarks/scaling.py --sizes 10 20 50 100 200 500 --out scaling-local.cs
 ```
 
 For comparability set OPENBLAS_NUM_THREADS to 1. The controls use a vectorized reference implementation, checked against scalar tail integration. The refit study uses the public library. Do not pool these experiments or infer performance on live markets.
+
+## Scaling measurements
+
+A profile of the 100-asset fit showed repeated DataFrame lookups in the overlap audit. The revised implementation finds short pairs in the upper triangle and reuses the common observation mask across responses. These changes leave covariance estimation unchanged.
+
+| 500 assets | Before, seconds | After, seconds | After, peak traced MiB | Relative covariance error | Equal-weight volatility error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Drop | 0.051 | 0.034 | 11.46 | 7.58% | −1.76% |
+| Zero | 0.097 | 0.056 | 20.99 | 44.83% | −22.22% |
+| Monotone | 58.07 | 26.08 | 34.59 | 6.89% | −1.35% |
+| EM | 34.87 | 17.52 | 72.88 | 6.89% | −1.35% |
+
+Each synthetic panel has 2,500 Gaussian days and hides the first half for half the assets. The known covariance is a one-factor outer product plus diagonal noise. Compare relative Frobenius error and signed equal-weight volatility error against that truth. Seed 171, one timed run per method and size on Windows 11 with Python 3.13.3. Memory tracing includes Python-tracked allocations and adds overhead. It does not measure total process memory. Drop and zero use direct NumPy estimates. Library fits include auditing. Even baseline timings changed, so these observations do not isolate causal speedup.
+
+The two CSVs scaling.csv (commit a2b579e) and optimized.csv agree on both accuracy metrics to stored precision for all 24 rows. At 200 assets deletion had smaller absolute volatility error than EM (0.53% versus 1.00%). This single realization cannot establish estimator superiority.

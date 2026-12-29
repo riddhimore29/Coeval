@@ -172,16 +172,17 @@ def fit(
         if shared < 3:
             raise InsufficientOverlapError(3, shared)
     # Each observed subset needs enough joint rows for conditional regressions.
+    present = np.isfinite(x)
     for pattern in a.patterns:
-        if not any(pattern):
+        observed = np.asarray(pattern, dtype=bool)
+        if not observed.any() or observed.all():
             continue
-        hidden = ~np.array(pattern)
-        for j in np.flatnonzero(hidden):
-            required = np.array(pattern)
-            required[j] = True
-            available = int(np.isfinite(x[:, required]).all(axis=1).sum())
-            if available <= required.sum():
-                raise InsufficientOverlapError(int(required.sum()) + 1, available)
+        common = present[:, observed].all(axis=1)
+        required = int(observed.sum()) + 2
+        available = present[common][:, ~observed].sum(axis=0)
+        lacking = available[available < required]
+        if lacking.size:
+            raise InsufficientOverlapError(required, int(lacking[0]))
     history: tuple[float, ...] = ()
     changes: tuple[float, ...] = ()
     try:

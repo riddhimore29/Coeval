@@ -89,3 +89,12 @@ def test_readme():
         .split("```")[0],
         {},
     )
+
+
+def test_many_pairs_sorted_by_input_order():
+    x = pd.DataFrame(
+        [[0, np.nan, 1, 0], [np.nan, 1, 0, 0], [np.nan, 1, 1, 0]], columns=list("ZAXB")
+    )
+    a = c.audit(x, min_overlap=3)
+    assert a.no_overlap == (("Z", "A"),)
+    assert a.short_pairs == (("Z", "X"), ("Z", "B"), ("A", "X"), ("A", "B"))
