@@ -136,3 +136,47 @@ python -m benchmarks.heavy_refit --cap 80 --out heavy-local.csv
 python -m benchmarks.heavy_refit --cap 1000 --out heavy-default-local.csv
 python -m benchmarks.studentized_es --out studentized-local.csv
 ```
+## Does conditioning residuals on market moves help?
+
+**Keep the public estimator unchanged.** Adjusting residual size helped in one heavy-tail setting and hurt the Gaussian control. No method reached the 87–93% coverage gate in the main study. These are simulations of contemporaneous market moves. They do not test a time-series volatility forecast.
+
+Each row below uses 300 synthetic panels and 199 stationary refits per panel. All three completion methods share donor indices, masks and refits. The portfolio holds only New. Half of its 500 returns are hidden. Each estimate averages 20 draws at a fixed budget. Compare methods within this study only. The seeds and draw rules differ from the earlier adaptive study.
+
+| Loss process | Raw coverage | Fixed scale | Fitted scale | Fixed minus raw, paired SE |
+| --- | ---: | ---: | ---: | ---: |
+| Gaussian | 84.33% | 81.33% | 84.67% | −3.00 ± 2.77 pp |
+| Student-t, 5 df | 66.67% | 78.00% | 71.67% | +11.33 ± 2.06 pp |
+| Student-t, 3 df | 57.00% | 59.67% | 58.00% | +2.67 ± 1.63 pp |
+
+The final column gives differences in percentage points plus or minus one standard error from paired coverage indicators. In the five-degree case, fixed scaling reduced mean relative ES bias from −4.15% to −1.42%. In the Gaussian control it moved bias from −0.76% to +5.34%. In the three-degree case it worsened bias from −8.89% to −9.64% even though coverage improved slightly. The fitted variant averaged weights of 0.08, 0.66 and 0.75 respectively. It did not reliably choose a correction that generalizes.
+
+### Experiment design
+
+Regress New on Old and Fund with an intercept over the observed suffix. Let D be the squared Mahalanobis distance of the two proxy returns using their full sample mean and ML covariance. For each missing day t, add the donor residual from day s multiplied by a(t)/a(s), where a(t) = sqrt(1 + w × (D(t) − 2)/5).
+
+- Raw uses w = 0, equivalent to unscaled recycling.
+- Fixed uses w = 1, giving a squared scale ratio of (3 + D(t))/(3 + D(s)). This is a deliberately favorable specification for the five-degree shared-scale model.
+- Fitted regresses squared donor residuals on D with an intercept, then clips five times the slope divided by mean squared residual to [0, 1]. This bounded heuristic is exploratory. The regression can be sensitive to extremes.
+
+The research kernel handles just this two-proxy design and re-estimates every coefficient and scale weight inside each refit. The raw branch is checked against the public monotone estimator with identical seeds, block length eight and a 20-draw cap. A held-out complete panel is used only for scoring. Mean absolute mask error compares ES with that full-panel empirical estimate. Coverage and signed relative bias use population ES instead.
+
+Seeds 110000–110299 are fresh. Student-t trials use the same shared daily scale design as the earlier stress test. A 90% percentile interval is calculated for 97.5% ES. All 179,100 shared refits succeeded. Fixed-budget ES precision misses were retained and recorded. For example, 49,652 of 59,700 five-degree fixed-scale refits missed the 1% Monte Carlo target. This makes the draw-budget sensitivity check important.
+
+### Draw-budget sensitivity
+
+Reusing the first 100 seeds gives a paired sensitivity check, not additional independent trials. Each cell shows coverage at 20 draws followed by coverage at 160 draws on those same panels.
+
+| Process | Raw | Fixed | Fitted |
+| --- | ---: | ---: | ---: |
+| Gaussian | 80% → 81% | 80% → 78% | 80% → 81% |
+| Student-t, 5 df | 72% → 71% | 81% → 80% | 78% → 76% |
+| Student-t, 3 df | 48% → 47% | 50% → 48% | 47% → 47% |
+
+In the five-degree fixed case, ES precision misses fell from 16,385 to 131 of 19,900 refits while coverage stayed below target. More draws did not resolve the coverage problem. The three-degree subset is particularly noisy and has lower coverage than the full 300 trials. Do not extrapolate these figures to portfolios with multiple incomplete holdings.
+
+The recorded files are benchmarks/results/conditional_scale.csv and conditional_scale_160.csv. Reproduce from the checkout root using new output paths. Each command prints coverage with exact binomial limits, paired differences, interval widths, errors and failure counts.
+
+```sh
+python -m benchmarks.conditional_scale --out scale-local.csv
+python -m benchmarks.conditional_scale --runs 100 --draws 160 --out scale-160-local.csv
+```
