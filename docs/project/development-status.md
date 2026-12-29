@@ -1,5 +1,5 @@
 # 0.1.0.dev0 — covariance prototype
-Branch dev/foundation. Specification 8002486, audit 0991e37. Use git log -1 for current head. GitHub authentication blocked pushes and milestone sync. Remote CI unverified.
+Branch dev/foundation. Specification 8002486, audit 0991e37. Use git log -1 for current head. Covariance implementation b20141d pushed and verified via SSH. GitHub selected dev/foundation as the initial default branch. Check [CI runs](https://github.com/riddhimore29/Coeval/actions/workflows/ci.yml) for cross-platform results.
 Implemented audit, Gaussian EM and monotone regression. Next add joint residual recycling with donor checks, exact preservation and skewed-tail tests. Portfolio risk, refit intervals and comparisons remain open. See roadmap for later work.
 Windows 11, Python 3.13.3. 38 passed, zero failed or skipped. Combined coverage 95%. Strict mypy and Ruff passed. Wheel and sdist passed Twine. Clean wheel ran quick start and agreement experiment. Runtime pip-audit reported no known vulnerabilities.
 Ten seeded staggered panels gave maximum absolute errors 2.79211014e-8 for means and 2.82251684e-8 for covariance in percentage units. See decisions for initial failure. No calibrated risk results. Conservative overlap screening may reject sparse estimable panels. Review low-overlap convergence, rank checks and reference literature before release.
